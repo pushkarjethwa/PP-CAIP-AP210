@@ -1,0 +1,9 @@
+# Notebook (training) environment. The first five MUST match serving/requirements.txt.
+scikit-learn==1.9.1
+pandas==3.1.1
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
+matplotlib>=3.8
+requests>=2.31
+jupyterlab>=4

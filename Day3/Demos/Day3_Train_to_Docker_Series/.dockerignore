@@ -1,0 +1,5 @@
+# Send only the API code and the saved models to Docker
+*
+!serving/app.py
+!serving/requirements.txt
+!models/*.joblib
