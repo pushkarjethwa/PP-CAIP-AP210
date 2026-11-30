@@ -1,0 +1,7 @@
+6000 Apartment Data
+
+Demo 1: Linear Regression, 4800 Train, 1200 Test => 44% Accuracy
+Demo 2: Linear Regression, 4800 Train, 1200 Test,(Location to Train) => 88%
+Demo 3: Linear Regression, 300 Train, 5700 Test=> -219% Accuracy 
+        Linear Regression, Ridge Penalty, 300 Train, 5700 Test => 89%
+        Linear Regression, Lasso Penalty, 300 Train, 5700 Test => 95%

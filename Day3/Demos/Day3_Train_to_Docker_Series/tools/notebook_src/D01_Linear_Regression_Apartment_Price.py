@@ -165,14 +165,14 @@ joblib.dump(model, "models/d01_apartment_price.joblib")
 docker("build --quiet -t day3-d01 --build-arg MODEL_FILE=models/d01_apartment_price.joblib .")
 docker("rm --force day3-d01")
 docker("run --detach --name day3-d01 -p 127.0.0.1:8001:8000 day3-d01")
-wait_until_ready("http://localhost:8001")
+wait_until_ready("http://127.0.0.1:8001")
 
 # %% [markdown]
 # ## 9 · Send a prediction request
 # The model now lives **outside** the notebook. Any app can call it over HTTP with JSON.
 
 # %%
-requests.get("http://localhost:8001/").json()      # what does the API expect?
+requests.get("http://127.0.0.1:8001/").json()      # what does the API expect?
 
 # %%
 apartment = {
@@ -184,7 +184,7 @@ apartment = {
     "distance_to_metro_km": 0.8,
 }
 
-response = requests.post("http://localhost:8001/predict", json=apartment)
+response = requests.post("http://127.0.0.1:8001/predict", json=apartment)
 print("Status code:", response.status_code)
 response.json()
 
@@ -199,15 +199,15 @@ print(f"Notebook model predicts: AED {model.predict(pd.DataFrame([apartment]))[0
 
 # %%
 bad_request = {"size_sqft": 1200}
-response = requests.post("http://localhost:8001/predict", json=bad_request)
+response = requests.post("http://127.0.0.1:8001/predict", json=bad_request)
 print(response.status_code, response.json())
 
 # %% [markdown]
 # **Try it yourself**
-# * Browser: open <http://localhost:8001/docs> → `POST /predict` → *Try it out*.
+# * Browser: open <http://127.0.0.1:8001/docs> → `POST /predict` → *Try it out*.
 # * PowerShell:
 # ```powershell
-# Invoke-RestMethod -Method Post -Uri http://localhost:8001/predict -ContentType "application/json" `
+# Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/predict -ContentType "application/json" `
 #   -Body '{"size_sqft":1200,"bedrooms":2,"building_age_years":5,"floor":12,"furnished":1,"distance_to_metro_km":0.8}'
 # ```
 #

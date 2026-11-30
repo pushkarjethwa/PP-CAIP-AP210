@@ -1,5 +1,5 @@
 # %% [markdown]
-# # D07 · Decision Tree — catch card fraud (when only 0.4% is fraud)
+# # D09 · Decision Tree — catch card fraud (when only 0.4% is fraud)
 #
 # **Business question:** flag fraudulent card transactions so the fraud team can block them.
 #
@@ -195,15 +195,15 @@ plt.show()
 # Notice: **ROC-AUC looks excellent** even when precision is modest — with rare events, ROC can look
 # flattering. Precision, recall and AP tell the real story.
 #
-# ## 11 · Save and deploy in Docker (port 8007)
+# ## 11 · Save and deploy in Docker (port 8009)
 
 # %%
-joblib.dump(fraud_model, "models/d07_fraud_tree.joblib")
+joblib.dump(fraud_model, "models/d09_fraud_tree.joblib")
 
-docker("build --quiet -t day3-d07 --build-arg MODEL_FILE=models/d07_fraud_tree.joblib .")
-docker("rm --force day3-d07")
-docker("run --detach --name day3-d07 -p 127.0.0.1:8007:8000 day3-d07")
-wait_until_ready("http://localhost:8007")
+docker("build --quiet -t day3-d09 --build-arg MODEL_FILE=models/d09_fraud_tree.joblib .")
+docker("rm --force day3-d09")
+docker("run --detach --name day3-d09 -p 127.0.0.1:8009:8000 day3-d09")
+wait_until_ready("http://127.0.0.1:8009")
 
 # %% [markdown]
 # ## 12 · Score two transactions
@@ -217,7 +217,7 @@ suspicious = {"amount_aed": 4200, "amount_vs_card_mean": 9.5, "merchant_risk_sco
               "txn_count_24h": 6, "secs_since_prev": 90, "card_tenure_months": 3}
 
 for name, txn in {"normal": normal, "suspicious": suspicious}.items():
-    answer = requests.post("http://localhost:8007/predict", json=txn).json()
+    answer = requests.post("http://127.0.0.1:8009/predict", json=txn).json()
     action = "BLOCK" if answer["prediction"] == 1 else "allow"
     print(f"{name:10s} -> fraud probability {answer['probabilities']['1']:.0%} -> {action}")
 
@@ -228,4 +228,4 @@ for name, txn in {"normal": normal, "suspicious": suspicious}.items():
 # * Use a **validation** set for choices (hyperparameters, **threshold**), the **test** set once at the end.
 # * The best threshold comes from **business costs**, not from 0.5.
 #
-# **Next — D08:** one tree is good — can a **forest** of trees do better?
+# **Next — D10:** one tree is good — can a **forest** of trees do better?

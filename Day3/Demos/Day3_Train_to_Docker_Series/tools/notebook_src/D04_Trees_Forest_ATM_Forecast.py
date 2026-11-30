@@ -179,7 +179,7 @@ joblib.dump(forest, "models/d04_atm_cash_forest.joblib")
 docker("build --quiet -t day3-d04 --build-arg MODEL_FILE=models/d04_atm_cash_forest.joblib .")
 docker("rm --force day3-d04")
 docker("run --detach --name day3-d04 -p 127.0.0.1:8004:8000 day3-d04")
-wait_until_ready("http://localhost:8004")
+wait_until_ready("http://127.0.0.1:8004")
 
 # %% [markdown]
 # ## 10 · Ask for tomorrow's forecast
@@ -194,7 +194,7 @@ tomorrow = {
     "cash_same_day_last_week": 8_400_000,
     "cash_avg_last_7_days": 8_100_000,
 }
-forecast = requests.post("http://localhost:8004/predict", json=tomorrow).json()
+forecast = requests.post("http://127.0.0.1:8004/predict", json=tomorrow).json()
 print(f"Load the ATMs with about AED {forecast['prediction']:,.0f}")
 
 # %% [markdown]

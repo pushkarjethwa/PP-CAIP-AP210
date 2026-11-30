@@ -178,7 +178,7 @@ joblib.dump(log_model, "models/d02_apartment_price_pipeline.joblib")
 docker("build --quiet -t day3-d02 --build-arg MODEL_FILE=models/d02_apartment_price_pipeline.joblib .")
 docker("rm --force day3-d02")
 docker("run --detach --name day3-d02 -p 127.0.0.1:8002:8000 day3-d02")
-wait_until_ready("http://localhost:8002")
+wait_until_ready("http://127.0.0.1:8002")
 
 # %% [markdown]
 # ## 10 · Send prediction requests — now with text values
@@ -195,17 +195,17 @@ apartment = {
     "furnished": 1,
     "distance_to_metro_km": 0.8,
 }
-road = requests.post("http://localhost:8002/predict", json=apartment).json()
+road = requests.post("http://127.0.0.1:8002/predict", json=apartment).json()
 
 apartment["view"] = "Sea_or_Marina"
-sea = requests.post("http://localhost:8002/predict", json=apartment).json()
+sea = requests.post("http://127.0.0.1:8002/predict", json=apartment).json()
 
 print("Road view:", road)
 print("Sea view :", sea)
 print(f"Sea view is worth {sea['prediction'] / road['prediction'] - 1:.0%} more")
 
 # %% [markdown]
-# Try it in the browser: <http://localhost:8002/docs>
+# Try it in the browser: <http://127.0.0.1:8002/docs>
 #
 # ## Recap
 # * **One-hot encoding** turns text categories into 0/1 columns.

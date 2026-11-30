@@ -1,5 +1,5 @@
 # %% [markdown]
-# # D05 · Logistic Regression — will this loan applicant default?
+# # D07 · Logistic Regression — will this loan applicant default?
 #
 # **Business question:** before approving a loan, estimate the chance the applicant will **default** (stop paying)
 # within 12 months.
@@ -9,7 +9,7 @@
 # | **Task** | **Binary classification**: predict a class (1 = default, 0 = pays back) **and** a probability |
 # | **Algorithm** | Logistic Regression |
 # | **Metrics** | Confusion matrix · accuracy · precision · recall · specificity · F1 · ROC-AUC · log loss |
-# | **New today** | Probabilities · the accuracy trap · the decision threshold · stratified split |
+# | **New today** | Probabilities from a linear model · the accuracy trap · `C` · the full metric set (confusion matrix: see D06) · threshold table |
 
 # %%
 import pandas as pd
@@ -54,7 +54,7 @@ plt.show()
 #
 # ## 3 · Features, target and a **stratified** split
 # `stratify=y` keeps the same 7.5% default rate in both train and test.
-# (We leave out `risk_grade` — that is what D09 predicts.)
+# (We leave out `risk_grade` — that is what D11 predicts.)
 
 # %%
 categorical = ["product", "employment_type", "employer_category"]
@@ -124,7 +124,7 @@ for C in [0.01, 0.1, 1, 10]:
 
 # %% [markdown]
 # ## 6 · Evaluate on the test set
-# ### The confusion matrix — the base of every classification metric
+# ### The confusion matrix — the base of every classification metric (recap of D06)
 # |  | predicted: pays | predicted: default |
 # |---|---|---|
 # | **really pays** | TN (true negative) | FP (false alarm) |
@@ -187,16 +187,16 @@ print(classification_report(y_test, (y_prob >= 0.2).astype(int), target_names=["
 # The model returns **probabilities**, so the bank can choose its own threshold later.
 
 # %%
-joblib.dump(model, "models/d05_credit_default_logreg.joblib")
+joblib.dump(model, "models/d07_credit_default_logreg.joblib")
 
 # %% [markdown]
-# ## 9 · Deploy in Docker (port 8005)
+# ## 9 · Deploy in Docker (port 8007)
 
 # %%
-docker("build --quiet -t day3-d05 --build-arg MODEL_FILE=models/d05_credit_default_logreg.joblib .")
-docker("rm --force day3-d05")
-docker("run --detach --name day3-d05 -p 127.0.0.1:8005:8000 day3-d05")
-wait_until_ready("http://localhost:8005")
+docker("build --quiet -t day3-d07 --build-arg MODEL_FILE=models/d07_credit_default_logreg.joblib .")
+docker("rm --force day3-d07")
+docker("run --detach --name day3-d07 -p 127.0.0.1:8007:8000 day3-d07")
+wait_until_ready("http://127.0.0.1:8007")
 
 # %% [markdown]
 # ## 10 · Score a new applicant
@@ -217,7 +217,7 @@ applicant = {
     "num_prior_delinquencies_24m": 2,
     "num_bureau_inquiries_6m": 4,
 }
-result = requests.post("http://localhost:8005/predict", json=applicant).json()
+result = requests.post("http://127.0.0.1:8007/predict", json=applicant).json()
 result
 
 # %%
@@ -232,4 +232,4 @@ print("Bank policy (threshold 0.2):", "REFER to credit officer" if p_default >= 
 # * **ROC-AUC** = ranking quality; **log loss** = probability quality.
 # * The **threshold** is a business choice: it trades precision against recall.
 #
-# **Next — D06:** a very different classifier — **k-Nearest Neighbours** — and the ROC curve.
+# **Next — D08:** a very different classifier — **k-Nearest Neighbours** — and the ROC curve.

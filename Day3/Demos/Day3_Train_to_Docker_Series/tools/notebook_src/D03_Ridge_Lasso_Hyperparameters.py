@@ -182,7 +182,7 @@ joblib.dump(best.best_estimator_, "models/d03_apartment_price_regularised.joblib
 docker("build --quiet -t day3-d03 --build-arg MODEL_FILE=models/d03_apartment_price_regularised.joblib .")
 docker("rm --force day3-d03")
 docker("run --detach --name day3-d03 -p 127.0.0.1:8003:8000 day3-d03")
-wait_until_ready("http://localhost:8003")
+wait_until_ready("http://127.0.0.1:8003")
 
 # %% [markdown]
 # ## 11 · Send a prediction request
@@ -198,7 +198,7 @@ apartment = {
     "furnished": 0,
     "distance_to_metro_km": 0.5,
 }
-requests.post("http://localhost:8003/predict", json=apartment).json()
+requests.post("http://127.0.0.1:8003/predict", json=apartment).json()
 
 # %% [markdown]
 # ## Recap

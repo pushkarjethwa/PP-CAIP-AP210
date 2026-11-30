@@ -1,5 +1,5 @@
 # %% [markdown]
-# # D09 · Multiclass classification — predict the risk grade A to E (capstone)
+# # D11 · Multiclass classification — predict the risk grade A to E (capstone)
 #
 # **Business question:** assign every loan application a **risk grade** from A (safest) to E (riskiest),
 # so the bank can price the loan.
@@ -32,7 +32,7 @@ from helpers import docker, wait_until_ready
 pd.options.display.float_format = "{:,.3f}".format
 
 # %% [markdown]
-# ## 1 · Import the cleaned data (same applications as D05)
+# ## 1 · Import the cleaned data (same applications as D07)
 
 # %%
 df = pd.read_csv("data/credit_applications.csv")
@@ -107,7 +107,7 @@ plt.show()
 # The simplest model can win! The grade is built from a fairly *linear* risk score, which suits Logistic Regression.
 #
 # ## 6 · Tune the winner's hyperparameter
-# For Logistic Regression: `C` (regularisation, see D05). For multiclass it learns **one set of weights per grade**.
+# For Logistic Regression: `C` (regularisation, see D07). For multiclass it learns **one set of weights per grade**.
 
 # %%
 winner_name = leaderboard.idxmax()
@@ -156,15 +156,15 @@ ax.set_title("Risk grade: true vs predicted (row %)")
 plt.show()
 
 # %% [markdown]
-# ## 8 · Save and deploy in Docker (port 8009)
+# ## 8 · Save and deploy in Docker (port 8011)
 
 # %%
-joblib.dump(model, "models/d09_risk_grade_multiclass.joblib")
+joblib.dump(model, "models/d11_risk_grade_multiclass.joblib")
 
-docker("build --quiet -t day3-d09 --build-arg MODEL_FILE=models/d09_risk_grade_multiclass.joblib .")
-docker("rm --force day3-d09")
-docker("run --detach --name day3-d09 -p 127.0.0.1:8009:8000 day3-d09")
-wait_until_ready("http://localhost:8009")
+docker("build --quiet -t day3-d11 --build-arg MODEL_FILE=models/d11_risk_grade_multiclass.joblib .")
+docker("rm --force day3-d11")
+docker("run --detach --name day3-d11 -p 127.0.0.1:8011:8000 day3-d11")
+wait_until_ready("http://127.0.0.1:8011")
 
 # %% [markdown]
 # ## 9 · Grade a new applicant — the API returns all 5 probabilities
@@ -184,24 +184,24 @@ applicant = {
     "num_prior_delinquencies_24m": 0,
     "num_bureau_inquiries_6m": 1,
 }
-answer = requests.post("http://localhost:8009/predict", json=applicant).json()
+answer = requests.post("http://127.0.0.1:8011/predict", json=applicant).json()
 print("Predicted grade:", answer["prediction"])
 
 pd.Series(answer["probabilities"]).plot.bar(figsize=(5, 3), rot=0, title="Probability of each grade")
 plt.show()
 
 # %% [markdown]
-# ## 10 · All nine models are now running side by side
+# ## 10 · All eleven models are now running side by side
 
 # %%
 docker("ps --filter name=day3- --format {{.Names}}->{{.Ports}}")
 
 # %% [markdown]
-# **Clean up** after class (stops and removes all nine containers) — uncomment and run:
+# **Clean up** after class (stops and removes all eleven containers) — uncomment and run:
 
 # %%
-# for n in range(1, 10):
-#     docker(f"rm --force day3-d0{n}")
+# for n in range(1, 12):
+#     docker(f"rm --force day3-d{n:02d}")
 
 # %% [markdown]
 # ## Recap of the whole series
@@ -211,10 +211,12 @@ docker("ps --filter name=day3- --format {{.Names}}->{{.Ports}}")
 # | D02 | Regression | Linear Regression + Pipeline | one-hot encoding, log target, MAPE, residuals |
 # | D03 | Regression | Ridge & Lasso | overfitting, hyperparameters, cross-validation, GridSearchCV |
 # | D04 | Regression (time series) | Decision Tree & Random Forest | time split, naive baseline, TimeSeriesSplit, RandomizedSearchCV |
-# | D05 | Binary | Logistic Regression | probabilities, confusion matrix, precision/recall/F1, threshold |
-# | D06 | Binary | kNN | scaling, choosing k, ROC curve & AUC |
-# | D07 | Binary, imbalanced | Decision Tree | PR curve, AP, class_weight, cost-based threshold |
-# | D08 | Binary, imbalanced | Random Forest | ensembles, feature importance, lift & gains at a budget |
-# | D09 | Multiclass | 4 algorithms compared | macro/weighted F1, 5 × 5 confusion matrix, leakage |
+# | D05 | Binary | Decision Tree | classes, baseline, predict vs predict_proba, accuracy, max_depth |
+# | D06 | Binary | D05's tree + threshold | confusion matrix, TN/FP/FN/TP, metrics by hand, threshold moves the matrix |
+# | D07 | Binary | Logistic Regression | scaling, C, full metric set, ROC-AUC, log loss, threshold table |
+# | D08 | Binary | kNN | scaling, choosing k, ROC curve & AUC |
+# | D09 | Binary, imbalanced | Decision Tree | PR curve, AP, class_weight, cost-based threshold |
+# | D10 | Binary, imbalanced | Random Forest | ensembles, feature importance, lift & gains at a budget |
+# | D11 | Multiclass | 4 algorithms compared | macro/weighted F1, 5 × 5 confusion matrix, leakage |
 #
 # Every model followed the same path: **data → split → train → evaluate → save → Docker → request**.

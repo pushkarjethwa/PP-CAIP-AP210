@@ -1,5 +1,5 @@
 # %% [markdown]
-# # D06 · k-Nearest Neighbours — which customers are about to leave?
+# # D08 · k-Nearest Neighbours — which customers are about to leave?
 #
 # **Business question:** the retention team wants a churn score for each customer, so they can call the
 # riskiest ones first.
@@ -113,7 +113,7 @@ plt.show()
 # * x-axis: **False Positive Rate** — loyal customers we bother by mistake
 #
 # The closer the curve hugs the **top-left** corner, the better. **AUC** = area under the curve
-# (0.5 = random guessing, 1.0 = perfect). We compare with a Logistic Regression (D05's algorithm).
+# (0.5 = random guessing, 1.0 = perfect). We compare with a Logistic Regression (D07's algorithm).
 
 # %%
 knn = search.best_estimator_
@@ -143,16 +143,16 @@ pd.DataFrame({
 # ## 7 · Save the model (scaler + kNN in one pipeline)
 
 # %%
-joblib.dump(knn, "models/d06_churn_knn.joblib")
+joblib.dump(knn, "models/d08_churn_knn.joblib")
 
 # %% [markdown]
-# ## 8 · Deploy in Docker (port 8006)
+# ## 8 · Deploy in Docker (port 8008)
 
 # %%
-docker("build --quiet -t day3-d06 --build-arg MODEL_FILE=models/d06_churn_knn.joblib .")
-docker("rm --force day3-d06")
-docker("run --detach --name day3-d06 -p 127.0.0.1:8006:8000 day3-d06")
-wait_until_ready("http://localhost:8006")
+docker("build --quiet -t day3-d08 --build-arg MODEL_FILE=models/d08_churn_knn.joblib .")
+docker("rm --force day3-d08")
+docker("run --detach --name day3-d08 -p 127.0.0.1:8008:8000 day3-d08")
+wait_until_ready("http://127.0.0.1:8008")
 
 # %% [markdown]
 # ## 9 · Score two customers
@@ -164,7 +164,7 @@ at_risk = {"tenure_months": 5, "num_products": 1, "salary_transfer": 0, "avg_bal
            "digital_logins_30d": 2, "branch_visits_90d": 0, "complaints_12m": 2, "days_since_last_txn": 40}
 
 for name, customer in {"loyal": loyal, "at risk": at_risk}.items():
-    answer = requests.post("http://localhost:8006/predict", json=customer).json()
+    answer = requests.post("http://127.0.0.1:8008/predict", json=customer).json()
     print(f"{name:8s} -> churn probability {answer['probabilities']['1']:.0%}")
 
 # %% [markdown]
@@ -174,4 +174,4 @@ for name, customer in {"loyal": loyal, "at risk": at_risk}.items():
 # * `k` is a **hyperparameter**: small k overfits, huge k underfits → choose with cross-validation.
 # * The **ROC curve** shows all thresholds at once; **AUC** summarises it in one number.
 #
-# **Next — D07:** a **very** imbalanced problem — card fraud — with a Decision Tree.
+# **Next — D09:** a **very** imbalanced problem — card fraud — with a Decision Tree.
