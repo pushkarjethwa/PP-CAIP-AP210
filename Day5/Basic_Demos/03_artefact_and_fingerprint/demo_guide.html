@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pack it, fingerprint it, never open a stranger&#x27;s pickle | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-3">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 3</p>
+    <h1>Pack it, fingerprint it, never open a stranger&#x27;s pickle</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import hashlib
+import json
+import pickle
+from pathlib import Path
+
+import joblib
+import pandas as pd
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(100_000, random_state=0)
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;card_tenure_months&quot;]
+OUT = Path(&quot;demo_output&quot;)
+OUT.mkdir(exist_ok=True)</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Pack the whole kit in one file</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>When you move house, you pack the whole kitchen, not just the oven. The file holds every step: fill the gaps, scale the numbers, then the model. A label beside it records the name, version and features.</p>
+      <h3>Look for</h3>
+      <p>The file holds three steps: simpleimputer, standardscaler and logisticregression. The label lists the five features and 100,000 training rows.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>kit = make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler(), LogisticRegression(max_iter=1000))
+kit.fit(payments[FEATURES], payments[&quot;is_fraud&quot;])
+joblib.dump(kit, OUT / &quot;fraud_model.joblib&quot;)
+label = {&quot;name&quot;: &quot;mizan-fraud&quot;, &quot;version&quot;: 1, &quot;features&quot;: FEATURES, &quot;trained_on_rows&quot;: len(payments)}
+(OUT / &quot;fraud_model.json&quot;).write_text(json.dumps(label, indent=2))
+print(&quot;Steps inside the file:&quot;, [name for name, _ in kit.steps])
+print(&quot;Label saved beside it:&quot;, label)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Fingerprint it, then change one bit</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>A fingerprint (a SHA-256 hash) is a short code worked out from every byte of the file. Change one bit and the code changes completely. The release gate compares codes before it loads anything.</p>
+      <h3>Look for</h3>
+      <p>The two fingerprints look nothing alike, and the gate prints REFUSE.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>saved = (OUT / &quot;fraud_model.joblib&quot;).read_bytes()
+fingerprint = hashlib.sha256(saved).hexdigest()
+print(f&quot;Fingerprint of {len(saved):,} bytes: {fingerprint[:20]}...&quot;)
+tampered = bytearray(saved)
+tampered[len(saved) // 2] ^= 1                       # flip one bit in the middle of the file
+print(&quot;Fingerprint after one bit changed:&quot;, hashlib.sha256(tampered).hexdigest()[:20] + &quot;...&quot;)
+print(&quot;Release gate:&quot;, &quot;LOAD&quot; if hashlib.sha256(tampered).hexdigest() == fingerprint else &quot;REFUSE - the file is not the one we approved&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Opening a pickle can run code</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>A pickle file can carry instructions that run the moment you open it. This harmless example only prints a line, but an attacker&#x27;s file could do anything. Only load model files from your own registry.</p>
+      <h3>Look for</h3>
+      <p>The message prints while the file is being opened, before our code has used anything in it.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>class Stranger:                                        # anyone can write a class like this
+    def __reduce__(self):
+        return (print, (&quot;&gt;&gt;&gt; This line ran just because the file was OPENED. It could have been anything.&quot;,))
+
+(OUT / &quot;from_a_stranger.pkl&quot;).write_bytes(pickle.dumps(Stranger()))
+pickle.loads((OUT / &quot;from_a_stranger.pkl&quot;).read_bytes())
+print(&quot;Rule: only load model files from your own registry, and check the fingerprint first.&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

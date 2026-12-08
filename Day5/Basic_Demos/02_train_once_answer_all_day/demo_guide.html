@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Train once, answer all day | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-2">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 2</p>
+    <h1>Train once, answer all day</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import time
+from pathlib import Path
+
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Train once, from the past</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Training means learning from the past, where we already know the answers. The model studies 300,000 old card payments, and each one comes with its answer: fraud or not.</p>
+      <h3>Look for</h3>
+      <p>It learns from 300,000 payments in a few seconds. The exact time depends on the laptop.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>history = payments.sample(300_000, random_state=0)
+start = time.perf_counter()
+model = HistGradientBoostingClassifier(max_iter=300, early_stopping=False, random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])
+train_seconds = time.perf_counter() - start
+print(f&quot;Learned from {len(history):,} past payments, each with its answer (is_fraud), in {train_seconds:.1f} s&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Answer one new payment</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Inference means answering a new question. This payment has no is_fraud column, because nobody knows the answer yet. The model still gives a risk, in a few thousandths of a second.</p>
+      <h3>Look for</h3>
+      <p>One online payment of AED 585.67 gets a fraud risk of 0.14%, answered in a few milliseconds. NaN under distance means no distance is recorded for online payments; this model copes with gaps.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>new_payment = payments.loc[payments[&quot;channel&quot;] == &quot;E-Commerce&quot;, FEATURES].iloc[[0]]   # no is_fraud: nobody knows yet
+start = time.perf_counter()
+for _ in range(100):                                  # answer it 100 times and take the average
+    risk = model.predict_proba(new_payment)[0, 1]
+answer_ms = (time.perf_counter() - start) * 1000 / 100
+print(new_payment.to_string(index=False))
+print(f&quot;Fraud risk {risk:.2%}, answered in {answer_ms:.2f} ms&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Where the work really is</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>The bank scores about a million card payments a day. A tiny answer time repeated thirty million times a month adds up to far more work than one training run. So we design for answering.</p>
+      <h3>Look for</h3>
+      <p>About 30,000,000 answers a month take most of a day of computer time: tens of thousands of times the training time.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>answers_per_month = 1_000_000 * 30                  # HGB scores about a million card payments a day
+answer_seconds = answers_per_month * answer_ms / 1000
+print(f&quot;Training:  1 run a month, about {train_seconds:.1f} s of work&quot;)
+print(f&quot;Answering: {answers_per_month:,} answers a month, about {answer_seconds / 3600:.1f} hours of work&quot;)
+print(f&quot;Answering is about {answer_seconds / train_seconds:,.0f} times more work than training&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

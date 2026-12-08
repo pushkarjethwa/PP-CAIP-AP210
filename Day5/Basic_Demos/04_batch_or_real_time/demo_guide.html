@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Batch or real time | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-4">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 4</p>
+    <h1>Batch or real time</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+history = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(300_000, random_state=0)
+quarter = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)   # Oct-Nov 2025
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+model = HistGradientBoostingClassifier(random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Batch: score the whole quarter in one go</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Batch is like a buffet: cook everything at once, early, for everyone. Here we score two months of payments, about 400,000, in one go for a morning report.</p>
+      <h3>Look for</h3>
+      <p>About 400,000 payments scored in well under a second: millions a second. The top three are online payments with risk close to 1.0.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>start = time.perf_counter()
+quarter[&quot;risk&quot;] = model.predict_proba(quarter[FEATURES])[:, 1]
+seconds = time.perf_counter() - start
+print(f&quot;Scored {len(quarter):,} payments in {seconds:.2f} s ({len(quarter) / seconds:,.0f} payments a second)&quot;)
+print(&quot;Riskiest 3 for the morning report:&quot;)
+print(quarter.nlargest(3, &quot;risk&quot;)[[&quot;txn_id&quot;, &quot;amount_aed&quot;, &quot;channel&quot;, &quot;risk&quot;]].round(3).to_string(index=False))</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Real time: one payment at a time, inside a time budget</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Real time is like cooking each order as it comes in. A shopper is waiting at the till, so every answer must come back inside the time budget.</p>
+      <h3>Look for</h3>
+      <p>95 out of 100 answers come back within 1 to 2 ms: about 1% of the 150 ms the card network allows.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>waits = []
+for i in range(1_000):                               # 1,000 shoppers tapping their cards, one by one
+    start = time.perf_counter()
+    model.predict_proba(quarter[FEATURES].iloc[[i]])
+    waits.append((time.perf_counter() - start) * 1000)
+p95 = np.percentile(waits, 95)
+print(f&quot;95 out of 100 answers came back within {p95:.2f} ms&quot;)
+print(f&quot;The card network allows about 150 ms in total, so the model uses {p95 / 150:.1%} of it&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

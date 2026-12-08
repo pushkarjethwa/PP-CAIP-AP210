@@ -1,0 +1,10 @@
+{
+  "decision": "PASS",
+  "pr_auc": 0.397,
+  "answer_ms": 0.93,
+  "checks": {
+    "PR-AUC at least 0.30": true,
+    "answers within 50 ms": true,
+    "no forbidden features": true
+  }
+}

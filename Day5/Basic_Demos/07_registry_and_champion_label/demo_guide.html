@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registry and champion label | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-7">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 7</p>
+    <h1>Registry and champion label</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#registry">Fig 2 · Champion label</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import logging
+import shutil
+import warnings
+
+warnings.filterwarnings(&quot;ignore&quot;)                    # keep library notices out of the class demo
+
+from pathlib import Path
+
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+from mlflow import MlflowClient
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+logging.getLogger(&quot;mlflow&quot;).setLevel(logging.ERROR)
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+train, check = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;]
+
+OUT = Path(&quot;demo_output&quot;)
+shutil.rmtree(OUT, ignore_errors=True)               # start the registry fresh each time
+OUT.mkdir()
+mlflow.set_tracking_uri(f&quot;sqlite:///{OUT / &#x27;registry.db&#x27;}&quot;)
+mlflow.set_experiment(experiment_id=mlflow.create_experiment(&quot;mizan-fraud&quot;, artifact_location=(OUT / &quot;files&quot;).resolve().as_uri()))
+registry = MlflowClient()
+
+def who_is_live():
+    version = registry.get_model_version_by_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;)
+    mlflow.sklearn.load_model(&quot;models:/mizan-fraud@champion&quot;)        # what the fraud app does at start-up
+    return f&quot;version {version.version} ({registry.get_run(version.run_id).info.run_name})&quot;</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Log two candidates as numbered versions</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>MLflow logs each training run: its settings, its score and the model itself. Registering it gives it a version number, like a book in a library catalogue.</p>
+      <h3>Look for</h3>
+      <p>MLflow prints Created version 1 and 2. Version 1, simple-logistic, scores PR-AUC 0.384; version 2, boosted-trees, scores 0.298 on the later months.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>candidates = {&quot;simple-logistic&quot;: make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler(), LogisticRegression(max_iter=1000)),
+              &quot;boosted-trees&quot;: HistGradientBoostingClassifier(random_state=0)}
+for name, model in candidates.items():
+    with mlflow.start_run(run_name=name):
+        model.fit(train[FEATURES], train[&quot;is_fraud&quot;])
+        pr_auc = average_precision_score(check[&quot;is_fraud&quot;], model.predict_proba(check[FEATURES])[:, 1])
+        mlflow.log_params({&quot;model&quot;: name, &quot;rows&quot;: len(train)})
+        mlflow.log_metric(&quot;pr_auc&quot;, pr_auc)
+        mlflow.sklearn.log_model(model, name=&quot;model&quot;, registered_model_name=&quot;mizan-fraud&quot;, serialization_format=&quot;cloudpickle&quot;)
+    print(f&quot;   {name}: PR-AUC {pr_auc:.3f}&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Put the champion label on version 1</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>The fraud app never asks for a file. It asks for the champion. We put that label on version 1.</p>
+      <h3>Look for</h3>
+      <p>The app gets version 1 (simple-logistic).</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 1)
+print(&quot;The fraud app asks for &#x27;models:/mizan-fraud@champion&#x27; and gets&quot;, who_is_live())</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Promote version 2, then roll back</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Promotion moves the label to version 2. Rollback moves it back. Nothing else changes, and the registry records each move.</p>
+      <h3>Look for</h3>
+      <p>After promotion: version 2. After rollback: version 1. Version 2 scored lower on recent months, which is a good reason to roll back.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 2)
+print(&quot;After promotion:&quot;, who_is_live())
+registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 1)
+print(&quot;After rollback: &quot;, who_is_live())
+print(&quot;No code changed and no file was copied. Only the label moved, and the registry recorded each move.&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

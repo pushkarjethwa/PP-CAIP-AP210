@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data drift or concept drift | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-12">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 12</p>
+    <h1>Data drift or concept drift</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#drift">Fig 4 · Drift station</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+before = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)                 # Apr-Sep 2025
+after = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)      # Oct-Nov 2025
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+for rows in (before, after):                          # extra clues, used in step 3
+    rows[&quot;hour&quot;] = pd.to_datetime(rows[&quot;txn_ts&quot;]).dt.hour
+    rows[&quot;amount_vs_salary&quot;] = rows[&quot;amount_aed&quot;] / rows[&quot;customer_monthly_salary_aed&quot;]
+    rows[&quot;is_wallet&quot;] = (rows[&quot;channel&quot;] == &quot;Digital_Wallet&quot;).astype(int)
+    rows[&quot;is_online&quot;] = (rows[&quot;channel&quot;] == &quot;E-Commerce&quot;).astype(int)
+    rows[&quot;is_atm&quot;] = (rows[&quot;channel&quot;] == &quot;ATM&quot;).astype(int)
+    rows[&quot;is_abroad&quot;] = (rows[&quot;merchant_country&quot;] != &quot;AE&quot;).astype(int)
+october, november = after[after[&quot;txn_ts&quot;] &lt; &quot;2025-11-01&quot;], after[after[&quot;txn_ts&quot;] &gt;= &quot;2025-11-01&quot;]
+
+def share_psi(expected, actual):                     # PSI for a column of categories
+    e, a = expected.value_counts(normalize=True), actual.value_counts(normalize=True)
+    names = e.index.union(a.index)
+    e, a = e.reindex(names, fill_value=0).clip(1e-4), a.reindex(names, fill_value=0).clip(1e-4)
+    return float(((a - e) * np.log(a / e)).sum())
+
+def november_catch_rate(train_rows, clues):          # train, set the 1% cut-off on October, test on November
+    model = HistGradientBoostingClassifier(random_state=0).fit(train_rows[clues], train_rows[&quot;is_fraud&quot;])
+    cutoff = np.quantile(model.predict_proba(october[clues])[:, 1], 0.99)
+    return recall_score(november[&quot;is_fraud&quot;], model.predict_proba(november[clues])[:, 1] &gt;= cutoff)</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Data drift: what the payments look like has changed</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Data drift: the inputs change. In October a wallet app launched, so the mix of payment channels changed overnight.</p>
+      <h3>Look for</h3>
+      <p>Digital_Wallet goes from 0% to 15.3%, and Contactless falls from 41.6% to 32.5%. PSI on channel is 1.16, far above 0.25.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>mix = pd.DataFrame({&quot;Apr-Sep&quot;: before[&quot;channel&quot;].value_counts(normalize=True),
+                    &quot;Oct-Nov&quot;: after[&quot;channel&quot;].value_counts(normalize=True)}).fillna(0)
+print(mix.round(3).to_string())
+print(f&quot;PSI on channel: {share_psi(before[&#x27;channel&#x27;], after[&#x27;channel&#x27;]):.2f}   (above 0.25 = major shift: a new wallet app launched)&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Concept drift: the same-looking payment now means something else</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Concept drift: the same-looking payment now means something different. Look at the frauds only.</p>
+      <h3>Look for</h3>
+      <p>Among frauds, the share from a new device falls from 79% to 55%, and the share that passed 3-D Secure rises from 33% to 45%. Fraud now looks like a normal payment.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>for name, rows in [(&quot;Apr-Sep&quot;, before), (&quot;Oct-Nov&quot;, after)]:
+    fraud = rows[rows[&quot;is_fraud&quot;] == 1]
+    print(f&quot;{name}: of the frauds, {fraud[&#x27;is_new_device&#x27;].mean():.0%} came from a new device &quot;
+          f&quot;and {fraud[&#x27;is_3ds_authenticated&#x27;].mean():.0%} passed the 3-D Secure check&quot;)
+print(&quot;Scammers now talk customers into paying from their OWN phone, so the old warning signs are missing.&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Retrain: recent answers, and new clues</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Retraining on recent answers is the usual fix. But if the clues can&#x27;t see the new scam, retraining alone won&#x27;t help.</p>
+      <h3>Look for</h3>
+      <p>The old model catches 48% of November fraud. Retrained with the same clues: 49%. Retrained with new clues: 60%.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>recent = pd.concat([before.iloc[-600_000:], october])    # the last few months, including October&#x27;s confirmed answers
+new_clues = FEATURES + [&quot;hour&quot;, &quot;amount_vs_salary&quot;, &quot;is_wallet&quot;, &quot;is_online&quot;, &quot;is_atm&quot;, &quot;is_abroad&quot;]
+print(f&quot;Old model, old clues:       catches {november_catch_rate(before, FEATURES):.0%} of November fraud&quot;)
+print(f&quot;Retrained, same clues:      catches {november_catch_rate(recent, FEATURES):.0%}&quot;)
+print(f&quot;Retrained, with new clues:  catches {november_catch_rate(recent, new_clues):.0%}&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

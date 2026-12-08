@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quality gate, shadow and canary | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-8">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 8</p>
+    <h1>Quality gate, shadow and canary</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#canary">Fig 3 · Shadow and canary</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import json
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import average_precision_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+payments[&quot;amount_vs_salary&quot;] = payments[&quot;amount_aed&quot;] / payments[&quot;customer_monthly_salary_aed&quot;]
+payments[&quot;home_emirate_code&quot;] = payments[&quot;customer_home_emirate&quot;].astype(&quot;category&quot;).cat.codes
+train, check = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+CHAMPION = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;is_3ds_authenticated&quot;]
+FORBIDDEN = {&quot;home_emirate_code&quot;, &quot;customer_id&quot;}      # policy: no stand-ins for where people come from, no IDs
+OUT = Path(&quot;demo_output&quot;)
+OUT.mkdir(exist_ok=True)
+
+def train_on(features):
+    return HistGradientBoostingClassifier(random_state=0).fit(train[features], train[&quot;is_fraud&quot;]), features
+
+champion = train_on(CHAMPION)</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. The quality gate: policy written as code</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>A quality gate is the safety inspection, written as code. Three rules: good enough (PR-AUC at least 0.30), fast enough (within 50 ms) and no forbidden features. The result is saved as evidence.</p>
+      <h3>Look for</h3>
+      <p>The champion passes: PR-AUC 0.319, about 1 ms per answer, no forbidden features.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>def quality_gate(candidate):
+    model, features = candidate
+    pr_auc = average_precision_score(check[&quot;is_fraud&quot;], model.predict_proba(check[features])[:, 1])
+    start = time.perf_counter()
+    for i in range(200):
+        model.predict_proba(check[features].iloc[[i]])
+    answer_ms = (time.perf_counter() - start) * 1000 / 200
+    checks = {&quot;PR-AUC at least 0.30&quot;: round(pr_auc, 3) &gt;= 0.30,
+              &quot;answers within 50 ms&quot;: answer_ms &lt;= 50,
+              &quot;no forbidden features&quot;: not FORBIDDEN &amp; set(features)}
+    return {&quot;decision&quot;: &quot;PASS&quot; if all(checks.values()) else &quot;FAIL&quot;, &quot;pr_auc&quot;: round(pr_auc, 3),
+            &quot;answer_ms&quot;: round(answer_ms, 2), &quot;checks&quot;: checks}
+
+print(&quot;Champion:&quot;, json.dumps(quality_gate(champion), indent=2))</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Two challengers knock on the gate</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Two challengers. One sneaks in the customer&#x27;s home emirate, a stand-in for where people come from, which bank policy forbids. The other adds amount compared with salary.</p>
+      <h3>Look for</h3>
+      <p>With home emirate: FAIL on forbidden features, even though its PR-AUC is higher (0.366). With amount vs salary: PASS, PR-AUC 0.397. The evidence file is saved.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>sneaky = train_on(CHAMPION + [&quot;home_emirate_code&quot;])
+honest = train_on(CHAMPION + [&quot;amount_vs_salary&quot;])
+for name, candidate in [(&quot;with home emirate&quot;, sneaky), (&quot;with amount vs salary&quot;, honest)]:
+    verdict = quality_gate(candidate)
+    print(f&quot;   {name}: {verdict[&#x27;decision&#x27;]}  (PR-AUC {verdict[&#x27;pr_auc&#x27;]}, failed: {[c for c, ok in verdict[&#x27;checks&#x27;].items() if not ok]})&quot;)
+(OUT / &quot;gate_evidence.json&quot;).write_text(json.dumps(quality_gate(honest), indent=2))
+print(&quot;Saved demo_output/gate_evidence.json to attach to the change ticket&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Shadow first, then canary</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Shadow: the new model only watches and records. Canary: it decides for real, for a small share of payments.</p>
+      <h3>Look for</h3>
+      <p>In shadow the two models disagree on 48 of 10,000 payments. In a 5% canary the new model decides 503 payments, and 28 of the 50 frauds in the sample are held.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>live = check.sample(10_000, random_state=1)
+def holds(candidate):
+    model, features = candidate
+    risk = model.predict_proba(live[features])[:, 1]
+    return risk &gt;= np.quantile(risk, 0.99)            # each model holds its riskiest 1%
+
+old, new = holds(champion), holds(honest)
+print(f&quot;Shadow: the old model decides all {len(live):,}. The new one only records its answers.&quot;)
+print(f&quot;   They disagree on {(old != new).sum()} payments; the team checks those before switching.&quot;)
+canary = np.random.default_rng(0).random(len(live)) &lt; 0.05
+decisions = np.where(canary, new, old)
+print(f&quot;Canary: the new model decides {canary.sum()} payments (5%), the old model decides {(~canary).sum()}.&quot;)
+print(f&quot;   Frauds held in these {len(live):,} payments: {live[&#x27;is_fraud&#x27;][decisions].sum()} of {live[&#x27;is_fraud&#x27;].sum()}&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

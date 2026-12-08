@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skew, fallback and people | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-6">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 6</p>
+    <h1>Skew, fallback and people</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>from pathlib import Path
+
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+history, today = payments.iloc[:1_000_000], payments.iloc[-100_000:]
+FEATURES = [&quot;amount_vs_salary&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;merchant_risk_score&quot;]
+
+def training_recipe(df):                             # the data science team&#x27;s recipe
+    return df.assign(amount_vs_salary=df[&quot;amount_aed&quot;] / df[&quot;customer_monthly_salary_aed&quot;])
+
+model = HistGradientBoostingClassifier(random_state=0).fit(training_recipe(history)[FEATURES], history[&quot;is_fraud&quot;])
+cutoff = pd.Series(model.predict_proba(training_recipe(history)[FEATURES])[:, 1]).quantile(0.99)   # alert the riskiest 1%</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Training-serving skew: same payment, a different recipe</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Training-serving skew. The data science team worked out amount compared with salary using monthly salary. The app team rebuilt it from a written spec and used yearly salary. Same payment, different recipe, different answer, and no error message.</p>
+      <h3>Look for</h3>
+      <p>Alerts fall from 1,025 to 181, and frauds caught fall from 118 to 58 out of 244. Nothing crashes: the model just quietly gets worse.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>def serving_recipe(df):                              # the app team rebuilt it from a spec, using YEARLY salary
+    return df.assign(amount_vs_salary=df[&quot;amount_aed&quot;] / (df[&quot;customer_monthly_salary_aed&quot;] * 12))
+
+right = model.predict_proba(training_recipe(today)[FEATURES])[:, 1] &gt;= cutoff
+wrong = model.predict_proba(serving_recipe(today)[FEATURES])[:, 1] &gt;= cutoff
+print(f&quot;Alerts with the training recipe: {right.sum():,}&quot;)
+print(f&quot;Alerts with the serving recipe:  {wrong.sum():,}&quot;)
+print(f&quot;Frauds caught: {today[&#x27;is_fraud&#x27;][right].sum()} vs {today[&#x27;is_fraud&#x27;][wrong].sum()} (out of {today[&#x27;is_fraud&#x27;].sum()})&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. A fallback rule for when the model is down</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>If the model service is down, the payment still needs an answer. A simple fallback rule decides, and the outage is logged.</p>
+      <h3>Look for</h3>
+      <p>A genuine purchase over AED 5,000: the model approves it, but the fallback rule holds it. The rule keeps the bank safe, but it&#x27;s blunt.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>def decide(payment, model_is_up=True):
+    try:
+        if not model_is_up:
+            raise ConnectionError(&quot;model service not answering&quot;)
+        risk = model.predict_proba(training_recipe(payment)[FEATURES])[0, 1]
+        return (&quot;HOLD&quot; if risk &gt;= cutoff else &quot;APPROVE&quot;), &quot;model&quot;
+    except ConnectionError as problem:
+        print(&quot;   logged:&quot;, problem)
+        return (&quot;HOLD&quot; if payment[&quot;amount_aed&quot;].iloc[0] &gt; 5_000 else &quot;APPROVE&quot;), &quot;fallback rule&quot;
+
+one = today[today[&quot;amount_aed&quot;] &gt; 5_000].iloc[[0]]   # a genuine big purchase
+print(&quot;Model up:  &quot;, decide(one))
+print(&quot;Model down:&quot;, decide(one, model_is_up=False))</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. People decide the unclear middle</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Clear cases are decided automatically. The unclear middle goes to a person: a human in the loop.</p>
+      <h3>Look for</h3>
+      <p>Of 100,000 payments, 230 are held automatically and 795 go to a fraud analyst.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>risk = pd.Series(model.predict_proba(training_recipe(today)[FEATURES])[:, 1])
+auto_hold, to_person = (risk &gt;= 0.5).sum(), ((risk &gt;= cutoff) &amp; (risk &lt; 0.5)).sum()
+print(f&quot;Of {len(today):,} payments: {auto_hold} held automatically, {to_person} sent to a fraud analyst, the rest approved&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

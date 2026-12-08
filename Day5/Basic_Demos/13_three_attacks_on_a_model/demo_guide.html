@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three attacks on a model | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-13">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 13</p>
+    <h1>Three attacks on a model</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#copy">Fig 5 · Copying a model</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+from sklearn.tree import DecisionTreeRegressor
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+train, held_back = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;]
+bank_model = HistGradientBoostingClassifier(random_state=0).fit(train[FEATURES], train[&quot;is_fraud&quot;])
+bank_risk = bank_model.predict_proba(held_back[FEATURES])[:, 1]
+cutoff = np.quantile(bank_risk, 0.99)                 # the bank holds its riskiest 1%</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Evasion: the fraudster changes the payment until it slips through</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Evasion: a fraudster tries small changes until the payment slips through.</p>
+      <h3>Look for</h3>
+      <p>First try: risk 57.1%, held. A smaller amount: 56.2%, still held. From the victim&#x27;s own phone: 0.2%, gets through. The model leans heavily on new device.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>stolen = held_back[(held_back[&quot;is_fraud&quot;] == 1) &amp; (bank_risk &gt;= cutoff) &amp; (held_back[&quot;is_new_device&quot;] == 1)].iloc[[0]]
+tries = [(&quot;first try&quot;, {}),
+         (&quot;split into a smaller amount&quot;, {&quot;amount_aed&quot;: stolen[&quot;amount_aed&quot;].iloc[0] / 4}),
+         (&quot;...and use the victim&#x27;s own phone&quot;, {&quot;amount_aed&quot;: stolen[&quot;amount_aed&quot;].iloc[0] / 4, &quot;is_new_device&quot;: 0})]
+for name, change in tries:
+    risk = bank_model.predict_proba(stolen.assign(**change)[FEATURES])[0, 1]
+    print(f&quot;   {name:&lt;36} risk {risk:6.1%}  {&#x27;HELD&#x27; if risk &gt;= cutoff else &#x27;gets through&#x27;}&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Copying: ask the model enough questions and build your own</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Extraction: the attacker can&#x27;t see inside the model, but can ask questions, read the answers and build a copy.</p>
+      <h3>Look for</h3>
+      <p>The copy matches 10% of the bank&#x27;s holds after 100 questions, 26% after 1,000 and 91% after 50,000. That is why rate limits matter.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>questions, test = held_back.iloc[:200_000], held_back.iloc[200_000:]
+bank_holds = bank_model.predict_proba(test[FEATURES])[:, 1] &gt;= cutoff
+for asked in [100, 1_000, 50_000]:                   # what a rate limit allows the attacker to ask
+    sample = questions.sample(asked, random_state=0)
+    answers = bank_model.predict_proba(sample[FEATURES])[:, 1]
+    copy = DecisionTreeRegressor(max_depth=10, random_state=0).fit(sample[FEATURES].fillna(-1), answers)
+    copy_risk = copy.predict(test[FEATURES].fillna(-1))
+    copy_holds = copy_risk &gt;= np.quantile(copy_risk, 0.99)
+    print(f&quot;   after {asked:&gt;6,} questions the copy agrees on {(copy_holds &amp; bank_holds).sum() / bank_holds.sum():.0%} of the payments the bank would hold&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Poisoning: corrupt the answers the next model learns from</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Poisoning: if attackers can get fraud relabelled as genuine, the next model learns the wrong lesson.</p>
+      <h3>Look for</h3>
+      <p>Trained on clean answers, the model catches 56% of fraud. With 60% of fraud labels flipped: 45%.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>poisoned = train.copy()
+frauds = poisoned.index[poisoned[&quot;is_fraud&quot;] == 1]
+poisoned.loc[np.random.default_rng(0).choice(frauds, len(frauds) * 6 // 10, replace=False), &quot;is_fraud&quot;] = 0   # 60% relabelled &quot;genuine&quot;
+for name, rows in [(&quot;clean answers&quot;, train), (&quot;poisoned answers&quot;, poisoned)]:
+    model = HistGradientBoostingClassifier(random_state=0).fit(rows[FEATURES], rows[&quot;is_fraud&quot;])
+    risk = model.predict_proba(held_back[FEATURES])[:, 1]
+    print(f&quot;   trained on {name:&lt;17} catches {recall_score(held_back[&#x27;is_fraud&#x27;], risk &gt;= np.quantile(risk, 0.99)):.0%} of fraud&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

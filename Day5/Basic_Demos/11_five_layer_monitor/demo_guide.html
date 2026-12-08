@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five-layer monitor | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-11">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 11</p>
+    <h1>Five-layer monitor</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#drift">Fig 4 · Drift station</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+before = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)                 # Apr-Sep 2025: training time
+after = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)      # Oct-Nov 2025: live traffic
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+train, held_back = before.iloc[:1_000_000].sample(300_000, random_state=0), before.iloc[1_000_000:]
+model = HistGradientBoostingClassifier(random_state=0).fit(train[FEATURES], train[&quot;is_fraud&quot;])
+cutoff = np.quantile(model.predict_proba(held_back[FEATURES])[:, 1], 0.99)      # hold the riskiest 1%
+
+def psi(expected, actual, bins=10):                  # Population Stability Index: how far a column moved
+    edges = np.unique(np.quantile(expected.dropna(), np.linspace(0, 1, bins + 1)))
+    edges[0], edges[-1] = -np.inf, np.inf
+    e = np.clip(np.histogram(expected.dropna(), edges)[0] / expected.notna().sum(), 1e-6, None)
+    a = np.clip(np.histogram(actual.dropna(), edges)[0] / actual.notna().sum(), 1e-6, None)
+    return float(np.sum((a - e) * np.log(a / e)))</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Layers 1 and 2: is the service up, and is the data whole?</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Layers 1 and 2: is the service answering quickly, and is the data whole? We compare two live months with the training months.</p>
+      <h3>Look for</h3>
+      <p>About 1 ms per answer. merchant_risk_score missing jumps from 0% to 7%, which means a system upstream broke. A new channel, Digital_Wallet, is 15.3% of payments.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>start = time.perf_counter()
+for i in range(300):
+    model.predict_proba(after[FEATURES].iloc[[i]])
+answer_ms = (time.perf_counter() - start) * 1000 / 300
+missing_before, missing_after = before[&quot;merchant_risk_score&quot;].isna().mean(), after[&quot;merchant_risk_score&quot;].isna().mean()
+new_channels = sorted(set(after[&quot;channel&quot;]) - set(before[&quot;channel&quot;]))
+print(f&quot;Average answer time: {answer_ms:.2f} ms&quot;)
+print(f&quot;merchant_risk_score missing: {missing_before:.1%} before, {missing_after:.1%} now&quot;)
+print(&quot;Channels the model has never seen:&quot;, new_channels, f&quot;({after[&#x27;channel&#x27;].isin(new_channels).mean():.1%} of payments)&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Layers 3 and 4: have the inputs or the scores moved?</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Layers 3 and 4: have the inputs moved, or the scores? PSI measures how far the shape of a column has moved.</p>
+      <h3>Look for</h3>
+      <p>All four inputs have PSI of 0.01 or less: stable. The model holds about 0.9% of payments, close to the planned 1%.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>drift = {col: psi(held_back[col], after[col]) for col in [&quot;amount_aed&quot;, &quot;distance_from_home_km&quot;, &quot;customer_age&quot;, &quot;card_tenure_months&quot;]}
+print(&quot;PSI by input:&quot;, {col: round(value, 3) for col, value in drift.items()})
+after[&quot;risk&quot;] = model.predict_proba(after[FEATURES])[:, 1]
+print(f&quot;Share of payments held: 1.0% expected, {(after[&#x27;risk&#x27;] &gt;= cutoff).mean():.2%} now&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Layer 5, once the answers arrive, and the board</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Layer 5 is performance. It needs the real answers, which arrive weeks later. Then print the board.</p>
+      <h3>Look for</h3>
+      <p>Health OK, data quality ALERT, input drift OK, score drift OK, performance ALERT: the model catches 45% of fraud, down from 64%. The inputs looked fine; the results did not.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>caught_then = recall_score(held_back[&quot;is_fraud&quot;], model.predict_proba(held_back[FEATURES])[:, 1] &gt;= cutoff)
+caught_now = recall_score(after[&quot;is_fraud&quot;], after[&quot;risk&quot;] &gt;= cutoff)
+board = [(&quot;1 Service health&quot;, answer_ms &lt; 50, f&quot;{answer_ms:.2f} ms per answer&quot;),
+         (&quot;2 Data quality&quot;, missing_after - missing_before &lt; 0.01 and not new_channels, f&quot;{missing_after:.1%} risk scores missing; new channel {new_channels}&quot;),
+         (&quot;3 Input drift&quot;, max(drift.values()) &lt; 0.1, f&quot;largest PSI {max(drift.values()):.3f}&quot;),
+         (&quot;4 Score drift&quot;, abs((after[&quot;risk&quot;] &gt;= cutoff).mean() - 0.01) &lt; 0.003, f&quot;{(after[&#x27;risk&#x27;] &gt;= cutoff).mean():.2%} held&quot;),
+         (&quot;5 Performance&quot;, caught_now &gt; caught_then - 0.05, f&quot;catches {caught_now:.0%} of fraud, was {caught_then:.0%}&quot;)]
+for layer, ok, detail in board:
+    print(f&quot;{layer:&lt;18} {&#x27;OK   &#x27; if ok else &#x27;ALERT&#x27;}  {detail}&quot;)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

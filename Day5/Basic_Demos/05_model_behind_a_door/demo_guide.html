@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model behind a door | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-5">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 5</p>
+    <h1>Model behind a door</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#door">Fig 1 · Request checker</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>import warnings
+
+warnings.filterwarnings(&quot;ignore&quot;)                    # keep library notices out of the class demo
+
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+history = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(200_000, random_state=0)
+FEATURES = [&quot;amount_aed&quot;, &quot;distance_from_home_km&quot;, &quot;customer_age&quot;]
+model = HistGradientBoostingClassifier(random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])
+model_calls = 0</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Build the door: a contract for every request</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>An API is a door with a written contract. Ours says: amount above 0, distance not negative, age from 18 to 100. FastAPI checks every request against it before our code runs. The health endpoint lets other systems check the door is open.</p>
+      <h3>Look for</h3>
+      <p>The health check replies with status ok and the model version, v1.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>class Payment(BaseModel):
+    amount_aed: float = Field(gt=0, le=500_000)      # no free or negative payments
+    distance_from_home_km: float = Field(ge=0)
+    customer_age: int = Field(ge=18, le=100)          # card holders are adults
+
+app = FastAPI(title=&quot;MIZAN fraud score&quot;)
+
+@app.get(&quot;/health&quot;)
+def health():
+    return {&quot;status&quot;: &quot;ok&quot;, &quot;model_version&quot;: &quot;v1&quot;}
+
+@app.post(&quot;/v1/score&quot;)
+def score(payment: Payment):
+    global model_calls
+    model_calls += 1
+    risk = model.predict_proba(pd.DataFrame([payment.model_dump()]))[0, 1]
+    return {&quot;fraud_risk_percent&quot;: round(100 * float(risk), 3), &quot;model_version&quot;: &quot;v1&quot;}
+
+client = TestClient(app)                              # lets us knock on the door without a server
+print(&quot;Health check:&quot;, client.get(&quot;/health&quot;).json())</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Knock with a good request</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>A normal grocery payment passes every check, so the model scores it.</p>
+      <h3>Look for</h3>
+      <p>Status 200 and a fraud risk of 0.005%.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>reply = client.post(&quot;/v1/score&quot;, json={&quot;amount_aed&quot;: 120, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: 41})
+print(reply.status_code, reply.json())</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Knock with bad requests</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Now three broken requests. Each is turned away at the door with status 422 and a clear reason. Then count how often the model actually ran.</p>
+      <h3>Look for</h3>
+      <p>Three 422 replies: age below 18, amount not a number, distance missing. Four requests were sent, but the model ran only once.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>for bad in [{&quot;amount_aed&quot;: 120, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: -5},
+            {&quot;amount_aed&quot;: &quot;lots&quot;, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: 40},
+            {&quot;amount_aed&quot;: 120, &quot;customer_age&quot;: 40}]:
+    reply = client.post(&quot;/v1/score&quot;, json=bad)
+    problem = reply.json()[&quot;detail&quot;][0]
+    print(reply.status_code, &quot;rejected:&quot;, problem[&quot;loc&quot;][-1], &quot;-&quot;, problem[&quot;msg&quot;])
+print(&quot;Requests sent: 4. Times the model actually ran:&quot;, model_calls)</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

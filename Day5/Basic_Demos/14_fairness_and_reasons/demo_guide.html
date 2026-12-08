@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fairness and reason codes | Day 5 demo</title>
+  <link rel="stylesheet" href="../trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <a href="../Day5_Trainer_Transcript.html#slide-14">← Trainer transcript</a>
+  <header>
+    <p class="eyebrow">Day 5 · Slide 14</p>
+    <h1>Fairness and reason codes</h1>
+    <div class="files"><a href="starter.py">Starter code</a><a href="solution.py">Complete solution</a></div>
+    <p class="visual">See it first: <a href="../Day5_Visual_Explainers.html#fair">Fig 6 · Fair share</a></p>
+    <p>From this demo's folder, run the solution once, or use the numbered sections to show one idea at a time. The code under Setup runs first and reads the course data, so the first run takes a few seconds.</p>
+    <pre><code>python solution.py</code></pre>
+  </header>
+  <details>
+    <summary>Setup code</summary>
+    <pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+customers = pd.read_parquet(ROOT / &quot;checkpoints&quot; / &quot;customers_clean.parquet&quot;)
+scores = pd.read_parquet(ROOT / &quot;checkpoints&quot; / &quot;churn_scores.parquet&quot;)        # the Day 3 churn champion&#x27;s scores
+test = customers.merge(scores, on=&quot;customer_id&quot;).query(&quot;split == &#x27;test&#x27;&quot;)
+test[&quot;offered&quot;] = test[&quot;p_churn&quot;] &gt;= test[&quot;p_churn&quot;].quantile(0.90)            # retention offer to the top 10%</code></pre>
+  </details>
+  <section class="guide-step" id="step-1">
+  <h2>1. Who gets the offer? Selection rate by group</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>The retention campaign offers a deal to the top 10% of churn scores. What share of each group gets it? Compare each group with the highest.</p>
+      <h3>Look for</h3>
+      <p>Emirati (0.61) and Western (0.67) customers are flagged for review, below 0.8 of the highest group.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>rate = test.groupby(&quot;nationality_group&quot;)[&quot;offered&quot;].mean()
+check = pd.DataFrame({&quot;offered&quot;: rate.round(3), &quot;vs_highest&quot;: (rate / rate.max()).round(2)})
+check[&quot;flag&quot;] = np.where(check[&quot;vs_highest&quot;] &lt; 0.8, &quot;REVIEW (below 0.8)&quot;, &quot;&quot;)
+print(check.sort_values(&quot;vs_highest&quot;).to_string())</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-2">
+  <h2>2. Look at outcomes too: of the people who really left, who got the offer?</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Now look only at customers who really left. Did each group&#x27;s leavers get the offer?</p>
+      <h3>Look for</h3>
+      <p>Only Emirati stays below 0.8 (0.73); Western rises to 0.82. Emirati customers really do leave less often (10.8%, against about 12% for others). That&#x27;s why the flag starts a review rather than settling it.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>leavers = test[test[&quot;churned_6m&quot;] == 1]
+caught = leavers.groupby(&quot;nationality_group&quot;)[&quot;offered&quot;].mean()
+outcome = pd.DataFrame({&quot;real_leavers&quot;: leavers.groupby(&quot;nationality_group&quot;).size(),
+                        &quot;offered&quot;: caught.round(3), &quot;vs_highest&quot;: (caught / caught.max()).round(2)})
+print(outcome.sort_values(&quot;vs_highest&quot;).to_string())
+print(f&quot;Leave rate by group: {test.groupby(&#x27;nationality_group&#x27;)[&#x27;churned_6m&#x27;].mean().round(3).to_dict()}&quot;)</code></pre>
+    </div>
+  </div>
+</section><section class="guide-step" id="step-3">
+  <h2>3. Reason codes: why this customer?</h2>
+  <div class="pair">
+    <div>
+      <h3>Say</h3>
+      <p>Reason codes: for one customer, which clues pushed the score up the most? These go into the call script or the letter.</p>
+      <h3>Look for</h3>
+      <p>Customer HGB1000103: 2 complaints in the last year, salary not paid into HGB, and only 31 months with the bank.</p>
+    </div>
+    <div>
+      <h3>Run</h3>
+      <pre><code>REASONS = {&quot;complaints_12m&quot;: &quot;{v:g} complaints in the last year&quot;, &quot;digital_logins_30d&quot;: &quot;only {v:g} app logins this month&quot;,
+           &quot;num_products&quot;: &quot;only {v:g} products with the bank&quot;, &quot;tenure_months&quot;: &quot;only {v:g} months with the bank&quot;,
+           &quot;salary_transfer&quot;: &quot;salary not paid into HGB&quot;}
+clues = list(REASONS)
+train = customers.merge(scores, on=&quot;customer_id&quot;).query(&quot;split == &#x27;train&#x27;&quot;)
+scaler = StandardScaler().fit(train[clues])
+explainer = LogisticRegression(max_iter=1000).fit(scaler.transform(train[clues]), train[&quot;churned_6m&quot;])
+person = test[test[&quot;offered&quot;] &amp; (test[&quot;complaints_12m&quot;] &gt; 0)].iloc[[0]]
+push = pd.Series(explainer.coef_[0] * scaler.transform(person[clues])[0], index=clues)   # how far each clue pushes this score
+print(person[[&quot;customer_id&quot;] + clues].to_string(index=False))
+print(&quot;Push per clue (+ raises risk):&quot;, {clue: round(float(w), 2) for clue, w in zip(clues, explainer.coef_[0])})
+for clue in push[push &gt; 0].nlargest(3).index:          # the three clues pushing this customer&#x27;s risk up the most
+    print(&quot;   reason:&quot;, REASONS[clue].format(v=person[clue].iloc[0]))</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

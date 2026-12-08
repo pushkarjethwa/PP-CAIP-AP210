@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 5 trainer transcript</title>
+  <link rel="stylesheet" href="trainer.css">
+</head>
+<body>
+
+<main id="top">
+  <header>
+    <p class="eyebrow">CAIP AIP-210 · Day 5 · Slides 1–21</p>
+    <h1>Day 5 trainer transcript</h1>
+    <p class="subtitle">Operationalising, securing and maintaining ML systems</p>
+    <p>Keep this page beside the <a href="../Slides/Day5_Slides.pptx">Day 5 deck</a>. Read the opening lines of each slide, show the picture, then run the matching demo step: the left column is what to say, the right column is what the room should see. Every demo uses the bank's real course data, and every number below came from running it.</p>
+    <p class="visual">The six machine pictures are in <a href="Day5_Visual_Explainers.html">Day 5 in six machines</a>. Open it in a second tab.</p>
+    <details class="run-notes">
+      <summary>Run the demos</summary>
+      <ul>
+        <li>Use the course Python environment (the one from Environment_Setup). The demos need pandas, scikit-learn, FastAPI, httpx and MLflow, which are all in requirements.txt.</li>
+        <li>Open a demo folder in a terminal and run <code>python solution.py</code>. Each run takes a few seconds; Demo 07 (MLflow) takes about 15 seconds. For one step at a time, run Setup first and then the numbered <code># %%</code> sections in VS Code or another editor that runs Python cells.</li>
+        <li>Use <code>starter.py</code> to type the steps live, or give it to learners. Each TODO says what the step does.</li>
+        <li>Demos 03, 07 and 08 write into a <code>demo_output</code> folder inside their own folder. Demo 07 deletes and rebuilds its folder on every run, so you always start with an empty registry.</li>
+        <li>Timing: slides 1–8 have 35 minutes in the morning theory block, so show one step per slide there, or use the low-code route on slide 9 instead of the D5.1 notebook. The same applies to slides 11–14 and the D5.2 slot.</li>
+      </ul>
+    </details>
+  </header>
+  <nav id="slide-index" aria-labelledby="slide-index-title">
+    <h2 id="slide-index-title">Slide index</h2>
+    <ol><li><a href="#slide-1"><span>01</span> Day 5 — From notebook to production</a></li>
+<li><a href="#slide-2"><span>02</span> Training vs inference</a></li>
+<li><a href="#slide-3"><span>03</span> Serialisation and artefacts</a></li>
+<li><a href="#slide-4"><span>04</span> Inference patterns</a></li>
+<li><a href="#slide-5"><span>05</span> Models as services</a></li>
+<li><a href="#slide-6"><span>06</span> Integration into ML systems</a></li>
+<li><a href="#slide-7"><span>07</span> MLOps</a></li>
+<li><a href="#slide-8"><span>08</span> CI/CD for ML</a></li>
+<li><a href="#slide-9"><span>09</span> ▶ DEMO D5.1 — Ship it</a></li>
+<li><a href="#slide-10"><span>10</span> ▶ LAB L5.1 — Deploy the MIZAN fraud service</a></li>
+<li><a href="#slide-11"><span>11</span> Production monitoring</a></li>
+<li><a href="#slide-12"><span>12</span> Data drift vs concept drift</a></li>
+<li><a href="#slide-13"><span>13</span> Securing ML systems</a></li>
+<li><a href="#slide-14"><span>14</span> Responsible AI &amp; governance</a></li>
+<li><a href="#slide-15"><span>15</span> ▶ DEMO D5.2 — Drift detective</a></li>
+<li><a href="#slide-16"><span>16</span> ▶ LAB L5.2 — Monitoring, fairness, robustness and retraining</a></li>
+<li><a href="#slide-17"><span>17</span> Capstone brief — the churn-retention service</a></li>
+<li><a href="#slide-18"><span>18</span> ▶ LAB L5.3 — CAPSTONE</a></li>
+<li><a href="#slide-19"><span>19</span> The CAIP lifecycle — one page</a></li>
+<li><a href="#slide-20"><span>20</span> Exam strategy</a></li>
+<li><a href="#slide-21"><span>21</span> Thank you</a></li></ol>
+  </nav>
+<section class="slide" id="slide-1">
+  <h2><span class="slide-number">01</span> Day 5 — From notebook to production</h2>
+  <p class="timing">4 min · 08:30</p>
+  <div class="lead"><p>Good morning. For four days our models lived in notebooks. A model in a notebook is like a recipe in a cookbook: it feeds nobody until a kitchen cooks it every day. Today we open the kitchen.</p></div>
+  <ul class="say"><li>This morning we ship the model: save it, serve it, track it and check it before release.</li><li>After lunch we look after it: watch for drift, protect it from attackers and check it is fair.</li><li>At the end, your team ships the churn service and presents it to a mock risk committee.</li></ul>
+  <div class="ask"><p><b>Ask the room:</b> Which Day 4 model did we keep as champion, and why?</p><details><summary>Expected answer</summary><p>The logistic churn model. The neural network wasn&#x27;t better and is harder to explain.</p></details></div>
+  <p class="transition">Start with the most basic split in production: learning versus answering.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-2">
+  <h2><span class="slide-number">02</span> Training vs inference</h2>
+  <p class="timing">4 min</p>
+  <div class="lead"><p>Training is like driving lessons: now and then, with an instructor who knows the right answers. Inference is driving to work every day: no instructor, you decide on your own, again and again. The bank spends most of its effort on the driving.</p></div>
+  <ul class="say"><li>Training is offline, slow and periodic, say once a month. It needs labels: the known answers.</li><li>Inference is constant and must be fast. It only uses what is known at the moment of the decision.</li><li>The artefact is what we carry from training to inference: the fitted preprocessing, the model and a label describing it.</li></ul>
+  <div class="files"><a href="02_train_once_answer_all_day/demo_guide.html">Demo guide</a><a href="02_train_once_answer_all_day/starter.py">Starter code</a><a href="02_train_once_answer_all_day/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import time
+from pathlib import Path
+
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Train once, from the past</h3>
+  <div class="pair">
+    <div><p>Training means learning from the past, where we already know the answers. The model studies 300,000 old card payments, and each one comes with its answer: fraud or not.</p></div>
+    <div>
+      <p class="expected">It learns from 300,000 payments in a few seconds. The exact time depends on the laptop.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>history = payments.sample(300_000, random_state=0)
+start = time.perf_counter()
+model = HistGradientBoostingClassifier(max_iter=300, early_stopping=False, random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])
+train_seconds = time.perf_counter() - start
+print(f&quot;Learned from {len(history):,} past payments, each with its answer (is_fraud), in {train_seconds:.1f} s&quot;)</code></pre>
+        <p><a href="02_train_once_answer_all_day/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Answer one new payment</h3>
+  <div class="pair">
+    <div><p>Inference means answering a new question. This payment has no is_fraud column, because nobody knows the answer yet. The model still gives a risk, in a few thousandths of a second.</p></div>
+    <div>
+      <p class="expected">One online payment of AED 585.67 gets a fraud risk of 0.14%, answered in a few milliseconds. NaN under distance means no distance is recorded for online payments; this model copes with gaps.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>new_payment = payments.loc[payments[&quot;channel&quot;] == &quot;E-Commerce&quot;, FEATURES].iloc[[0]]   # no is_fraud: nobody knows yet
+start = time.perf_counter()
+for _ in range(100):                                  # answer it 100 times and take the average
+    risk = model.predict_proba(new_payment)[0, 1]
+answer_ms = (time.perf_counter() - start) * 1000 / 100
+print(new_payment.to_string(index=False))
+print(f&quot;Fraud risk {risk:.2%}, answered in {answer_ms:.2f} ms&quot;)</code></pre>
+        <p><a href="02_train_once_answer_all_day/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Where the work really is</h3>
+  <div class="pair">
+    <div><p>The bank scores about a million card payments a day. A tiny answer time repeated thirty million times a month adds up to far more work than one training run. So we design for answering.</p></div>
+    <div>
+      <p class="expected">About 30,000,000 answers a month take most of a day of computer time: tens of thousands of times the training time.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>answers_per_month = 1_000_000 * 30                  # HGB scores about a million card payments a day
+answer_seconds = answers_per_month * answer_ms / 1000
+print(f&quot;Training:  1 run a month, about {train_seconds:.1f} s of work&quot;)
+print(f&quot;Answering: {answers_per_month:,} answers a month, about {answer_seconds / 3600:.1f} hours of work&quot;)
+print(f&quot;Answering is about {answer_seconds / train_seconds:,.0f} times more work than training&quot;)</code></pre>
+        <p><a href="02_train_once_answer_all_day/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Which side needs the label (is_fraud)?</p><details><summary>Expected answer</summary><p>Training only. Inference uses the features known at decision time.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Training–serving skew: the same feature worked out differently in training and in serving. It&#x27;s on slide 6.</p>
+  <p class="transition">Ask: if training and answering happen on different machines, what exactly do we carry across? That&#x27;s slide 3.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-3">
+  <h2><span class="slide-number">03</span> Serialisation and artefacts</h2>
+  <p class="timing">5 min</p>
+  <div class="lead"><p>Serialising means saving a fitted model to a file so another machine can load it. Save the whole kitchen, not just the oven: the gap-filling, the scaling and the model together, with a label saying what&#x27;s inside.</p></div>
+  <ul class="say"><li>joblib or pickle for scikit-learn, .keras for Keras, ONNX to move a model between tools.</li><li>Version the file with the data, the code and the environment it came from.</li><li>Seal it with a fingerprint (hash). If one byte changes, the release gate refuses it.</li><li>Never open a pickle file you didn&#x27;t make: opening it can run code.</li></ul>
+  <div class="files"><a href="03_artefact_and_fingerprint/demo_guide.html">Demo guide</a><a href="03_artefact_and_fingerprint/starter.py">Starter code</a><a href="03_artefact_and_fingerprint/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import hashlib
+import json
+import pickle
+from pathlib import Path
+
+import joblib
+import pandas as pd
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(100_000, random_state=0)
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;card_tenure_months&quot;]
+OUT = Path(&quot;demo_output&quot;)
+OUT.mkdir(exist_ok=True)</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Pack the whole kit in one file</h3>
+  <div class="pair">
+    <div><p>When you move house, you pack the whole kitchen, not just the oven. The file holds every step: fill the gaps, scale the numbers, then the model. A label beside it records the name, version and features.</p></div>
+    <div>
+      <p class="expected">The file holds three steps: simpleimputer, standardscaler and logisticregression. The label lists the five features and 100,000 training rows.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>kit = make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler(), LogisticRegression(max_iter=1000))
+kit.fit(payments[FEATURES], payments[&quot;is_fraud&quot;])
+joblib.dump(kit, OUT / &quot;fraud_model.joblib&quot;)
+label = {&quot;name&quot;: &quot;mizan-fraud&quot;, &quot;version&quot;: 1, &quot;features&quot;: FEATURES, &quot;trained_on_rows&quot;: len(payments)}
+(OUT / &quot;fraud_model.json&quot;).write_text(json.dumps(label, indent=2))
+print(&quot;Steps inside the file:&quot;, [name for name, _ in kit.steps])
+print(&quot;Label saved beside it:&quot;, label)</code></pre>
+        <p><a href="03_artefact_and_fingerprint/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Fingerprint it, then change one bit</h3>
+  <div class="pair">
+    <div><p>A fingerprint (a SHA-256 hash) is a short code worked out from every byte of the file. Change one bit and the code changes completely. The release gate compares codes before it loads anything.</p></div>
+    <div>
+      <p class="expected">The two fingerprints look nothing alike, and the gate prints REFUSE.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>saved = (OUT / &quot;fraud_model.joblib&quot;).read_bytes()
+fingerprint = hashlib.sha256(saved).hexdigest()
+print(f&quot;Fingerprint of {len(saved):,} bytes: {fingerprint[:20]}...&quot;)
+tampered = bytearray(saved)
+tampered[len(saved) // 2] ^= 1                       # flip one bit in the middle of the file
+print(&quot;Fingerprint after one bit changed:&quot;, hashlib.sha256(tampered).hexdigest()[:20] + &quot;...&quot;)
+print(&quot;Release gate:&quot;, &quot;LOAD&quot; if hashlib.sha256(tampered).hexdigest() == fingerprint else &quot;REFUSE - the file is not the one we approved&quot;)</code></pre>
+        <p><a href="03_artefact_and_fingerprint/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Opening a pickle can run code</h3>
+  <div class="pair">
+    <div><p>A pickle file can carry instructions that run the moment you open it. This harmless example only prints a line, but an attacker&#x27;s file could do anything. Only load model files from your own registry.</p></div>
+    <div>
+      <p class="expected">The message prints while the file is being opened, before our code has used anything in it.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>class Stranger:                                        # anyone can write a class like this
+    def __reduce__(self):
+        return (print, (&quot;&gt;&gt;&gt; This line ran just because the file was OPENED. It could have been anything.&quot;,))
+
+(OUT / &quot;from_a_stranger.pkl&quot;).write_bytes(pickle.dumps(Stranger()))
+pickle.loads((OUT / &quot;from_a_stranger.pkl&quot;).read_bytes())
+print(&quot;Rule: only load model files from your own registry, and check the fingerprint first.&quot;)</code></pre>
+        <p><a href="03_artefact_and_fingerprint/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Why save the preprocessing together with the model?</p><details><summary>Expected answer</summary><p>Otherwise production must rebuild the scaling and encoding by hand, and it will drift from training (skew).</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Never unpickle untrusted files. Only load artefacts from your own registry.</p>
+  <p class="transition">We have a sealed file. Now, how will the bank use it: all at once, or one at a time?</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-4">
+  <h2><span class="slide-number">04</span> Inference patterns</h2>
+  <p class="timing">3 min</p>
+  <div class="lead"><p>There are two main ways to serve the same dish. A buffet is cooked early for everyone: that&#x27;s batch. À la carte is cooked when each order comes in: that&#x27;s real time. Same chef, same recipe; the decision decides which.</p></div>
+  <ul class="say"><li>Batch: score millions on a schedule. Example: the monthly retention list, or a nightly risk report.</li><li>Real time: score one request while someone waits. Example: card authorisation, about 150 ms for the whole journey.</li><li>Streaming: near real time on a flow of events, for example transaction monitoring within minutes.</li><li>Edge: the model runs on the device, for example a document-photo check on the phone.</li></ul>
+  <div class="files"><a href="04_batch_or_real_time/demo_guide.html">Demo guide</a><a href="04_batch_or_real_time/starter.py">Starter code</a><a href="04_batch_or_real_time/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+history = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(300_000, random_state=0)
+quarter = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)   # Oct-Nov 2025
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+model = HistGradientBoostingClassifier(random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Batch: score the whole quarter in one go</h3>
+  <div class="pair">
+    <div><p>Batch is like a buffet: cook everything at once, early, for everyone. Here we score two months of payments, about 400,000, in one go for a morning report.</p></div>
+    <div>
+      <p class="expected">About 400,000 payments scored in well under a second: millions a second. The top three are online payments with risk close to 1.0.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>start = time.perf_counter()
+quarter[&quot;risk&quot;] = model.predict_proba(quarter[FEATURES])[:, 1]
+seconds = time.perf_counter() - start
+print(f&quot;Scored {len(quarter):,} payments in {seconds:.2f} s ({len(quarter) / seconds:,.0f} payments a second)&quot;)
+print(&quot;Riskiest 3 for the morning report:&quot;)
+print(quarter.nlargest(3, &quot;risk&quot;)[[&quot;txn_id&quot;, &quot;amount_aed&quot;, &quot;channel&quot;, &quot;risk&quot;]].round(3).to_string(index=False))</code></pre>
+        <p><a href="04_batch_or_real_time/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Real time: one payment at a time, inside a time budget</h3>
+  <div class="pair">
+    <div><p>Real time is like cooking each order as it comes in. A shopper is waiting at the till, so every answer must come back inside the time budget.</p></div>
+    <div>
+      <p class="expected">95 out of 100 answers come back within 1 to 2 ms: about 1% of the 150 ms the card network allows.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>waits = []
+for i in range(1_000):                               # 1,000 shoppers tapping their cards, one by one
+    start = time.perf_counter()
+    model.predict_proba(quarter[FEATURES].iloc[[i]])
+    waits.append((time.perf_counter() - start) * 1000)
+p95 = np.percentile(waits, 95)
+print(f&quot;95 out of 100 answers came back within {p95:.2f} ms&quot;)
+print(f&quot;The card network allows about 150 ms in total, so the model uses {p95 / 150:.1%} of it&quot;)</code></pre>
+        <p><a href="04_batch_or_real_time/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Which pattern suits the monthly retention campaign?</p><details><summary>Expected answer</summary><p>Batch scoring. Nobody is waiting at a till.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Real time = per request within a time limit (SLA). Batch = scheduled bulk scoring.</p>
+  <p class="transition">Real time needs a way for other systems to reach the model. That&#x27;s an API.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-5">
+  <h2><span class="slide-number">05</span> Models as services</h2>
+  <p class="timing">5 min</p>
+  <div class="lead"><p>An API is a service counter with a door. Other systems pass in an order slip and get an answer back. A guard checks every slip against a written contract before it reaches the kitchen. A slip that says age minus five goes back with a note: 422.</p></div>
+  <ul class="say"><li>REST API with a JSON contract (a schema). FastAPI and Pydantic check it for us.</li><li>Input validation is a security control as well as a quality control.</li><li>Add a health check, version numbers in the address (/v1/score) and logs.</li><li>Ship it in a container so it runs the same everywhere; an orchestrator like Kubernetes runs many copies.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#door">Fig 1 · Request checker</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="05_model_behind_a_door/demo_guide.html">Demo guide</a><a href="05_model_behind_a_door/starter.py">Starter code</a><a href="05_model_behind_a_door/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import warnings
+
+warnings.filterwarnings(&quot;ignore&quot;)                    # keep library notices out of the class demo
+
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+history = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;).sample(200_000, random_state=0)
+FEATURES = [&quot;amount_aed&quot;, &quot;distance_from_home_km&quot;, &quot;customer_age&quot;]
+model = HistGradientBoostingClassifier(random_state=0).fit(history[FEATURES], history[&quot;is_fraud&quot;])
+model_calls = 0</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Build the door: a contract for every request</h3>
+  <div class="pair">
+    <div><p>An API is a door with a written contract. Ours says: amount above 0, distance not negative, age from 18 to 100. FastAPI checks every request against it before our code runs. The health endpoint lets other systems check the door is open.</p></div>
+    <div>
+      <p class="expected">The health check replies with status ok and the model version, v1.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>class Payment(BaseModel):
+    amount_aed: float = Field(gt=0, le=500_000)      # no free or negative payments
+    distance_from_home_km: float = Field(ge=0)
+    customer_age: int = Field(ge=18, le=100)          # card holders are adults
+
+app = FastAPI(title=&quot;MIZAN fraud score&quot;)
+
+@app.get(&quot;/health&quot;)
+def health():
+    return {&quot;status&quot;: &quot;ok&quot;, &quot;model_version&quot;: &quot;v1&quot;}
+
+@app.post(&quot;/v1/score&quot;)
+def score(payment: Payment):
+    global model_calls
+    model_calls += 1
+    risk = model.predict_proba(pd.DataFrame([payment.model_dump()]))[0, 1]
+    return {&quot;fraud_risk_percent&quot;: round(100 * float(risk), 3), &quot;model_version&quot;: &quot;v1&quot;}
+
+client = TestClient(app)                              # lets us knock on the door without a server
+print(&quot;Health check:&quot;, client.get(&quot;/health&quot;).json())</code></pre>
+        <p><a href="05_model_behind_a_door/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Knock with a good request</h3>
+  <div class="pair">
+    <div><p>A normal grocery payment passes every check, so the model scores it.</p></div>
+    <div>
+      <p class="expected">Status 200 and a fraud risk of 0.005%.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>reply = client.post(&quot;/v1/score&quot;, json={&quot;amount_aed&quot;: 120, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: 41})
+print(reply.status_code, reply.json())</code></pre>
+        <p><a href="05_model_behind_a_door/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Knock with bad requests</h3>
+  <div class="pair">
+    <div><p>Now three broken requests. Each is turned away at the door with status 422 and a clear reason. Then count how often the model actually ran.</p></div>
+    <div>
+      <p class="expected">Three 422 replies: age below 18, amount not a number, distance missing. Four requests were sent, but the model ran only once.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>for bad in [{&quot;amount_aed&quot;: 120, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: -5},
+            {&quot;amount_aed&quot;: &quot;lots&quot;, &quot;distance_from_home_km&quot;: 3, &quot;customer_age&quot;: 40},
+            {&quot;amount_aed&quot;: 120, &quot;customer_age&quot;: 40}]:
+    reply = client.post(&quot;/v1/score&quot;, json=bad)
+    problem = reply.json()[&quot;detail&quot;][0]
+    print(reply.status_code, &quot;rejected:&quot;, problem[&quot;loc&quot;][-1], &quot;-&quot;, problem[&quot;msg&quot;])
+print(&quot;Requests sent: 4. Times the model actually ran:&quot;, model_calls)</code></pre>
+        <p><a href="05_model_behind_a_door/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> A request arrives with age = −5. Where should it be stopped?</p><details><summary>Expected answer</summary><p>At the door: the schema check returns 422 and the model never runs.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> REST + JSON contract; containers package the environment.</p>
+  <p class="transition">The model now has a door. But a model is only one worker in a bigger team.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-6">
+  <h2><span class="slide-number">06</span> Integration into ML systems</h2>
+  <p class="timing">5 min</p>
+  <div class="lead"><p>The model is one worker in a team. If the training team and the serving team use two different recipes for the same clue, the answer changes: that&#x27;s skew. If the worker is off sick, a simple rule covers the shift: that&#x27;s the fallback. And hard cases go to a person.</p></div>
+  <ul class="say"><li>A feature store gives training and serving the same feature definitions, so the recipes can&#x27;t drift apart.</li><li>Skew is silent: no error, just worse answers.</li><li>A fallback rule keeps the business running when the model is down; log every time it&#x27;s used.</li><li>Human in the loop: people decide high-impact or unclear cases.</li></ul>
+  <div class="files"><a href="06_skew_fallback_and_people/demo_guide.html">Demo guide</a><a href="06_skew_fallback_and_people/starter.py">Starter code</a><a href="06_skew_fallback_and_people/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>from pathlib import Path
+
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+history, today = payments.iloc[:1_000_000], payments.iloc[-100_000:]
+FEATURES = [&quot;amount_vs_salary&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;merchant_risk_score&quot;]
+
+def training_recipe(df):                             # the data science team&#x27;s recipe
+    return df.assign(amount_vs_salary=df[&quot;amount_aed&quot;] / df[&quot;customer_monthly_salary_aed&quot;])
+
+model = HistGradientBoostingClassifier(random_state=0).fit(training_recipe(history)[FEATURES], history[&quot;is_fraud&quot;])
+cutoff = pd.Series(model.predict_proba(training_recipe(history)[FEATURES])[:, 1]).quantile(0.99)   # alert the riskiest 1%</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Training-serving skew: same payment, a different recipe</h3>
+  <div class="pair">
+    <div><p>Training-serving skew. The data science team worked out amount compared with salary using monthly salary. The app team rebuilt it from a written spec and used yearly salary. Same payment, different recipe, different answer, and no error message.</p></div>
+    <div>
+      <p class="expected">Alerts fall from 1,025 to 181, and frauds caught fall from 118 to 58 out of 244. Nothing crashes: the model just quietly gets worse.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>def serving_recipe(df):                              # the app team rebuilt it from a spec, using YEARLY salary
+    return df.assign(amount_vs_salary=df[&quot;amount_aed&quot;] / (df[&quot;customer_monthly_salary_aed&quot;] * 12))
+
+right = model.predict_proba(training_recipe(today)[FEATURES])[:, 1] &gt;= cutoff
+wrong = model.predict_proba(serving_recipe(today)[FEATURES])[:, 1] &gt;= cutoff
+print(f&quot;Alerts with the training recipe: {right.sum():,}&quot;)
+print(f&quot;Alerts with the serving recipe:  {wrong.sum():,}&quot;)
+print(f&quot;Frauds caught: {today[&#x27;is_fraud&#x27;][right].sum()} vs {today[&#x27;is_fraud&#x27;][wrong].sum()} (out of {today[&#x27;is_fraud&#x27;].sum()})&quot;)</code></pre>
+        <p><a href="06_skew_fallback_and_people/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. A fallback rule for when the model is down</h3>
+  <div class="pair">
+    <div><p>If the model service is down, the payment still needs an answer. A simple fallback rule decides, and the outage is logged.</p></div>
+    <div>
+      <p class="expected">A genuine purchase over AED 5,000: the model approves it, but the fallback rule holds it. The rule keeps the bank safe, but it&#x27;s blunt.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>def decide(payment, model_is_up=True):
+    try:
+        if not model_is_up:
+            raise ConnectionError(&quot;model service not answering&quot;)
+        risk = model.predict_proba(training_recipe(payment)[FEATURES])[0, 1]
+        return (&quot;HOLD&quot; if risk &gt;= cutoff else &quot;APPROVE&quot;), &quot;model&quot;
+    except ConnectionError as problem:
+        print(&quot;   logged:&quot;, problem)
+        return (&quot;HOLD&quot; if payment[&quot;amount_aed&quot;].iloc[0] &gt; 5_000 else &quot;APPROVE&quot;), &quot;fallback rule&quot;
+
+one = today[today[&quot;amount_aed&quot;] &gt; 5_000].iloc[[0]]   # a genuine big purchase
+print(&quot;Model up:  &quot;, decide(one))
+print(&quot;Model down:&quot;, decide(one, model_is_up=False))</code></pre>
+        <p><a href="06_skew_fallback_and_people/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. People decide the unclear middle</h3>
+  <div class="pair">
+    <div><p>Clear cases are decided automatically. The unclear middle goes to a person: a human in the loop.</p></div>
+    <div>
+      <p class="expected">Of 100,000 payments, 230 are held automatically and 795 go to a fraud analyst.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>risk = pd.Series(model.predict_proba(training_recipe(today)[FEATURES])[:, 1])
+auto_hold, to_person = (risk &gt;= 0.5).sum(), ((risk &gt;= cutoff) &amp; (risk &lt; 0.5)).sum()
+print(f&quot;Of {len(today):,} payments: {auto_hold} held automatically, {to_person} sent to a fraud analyst, the rest approved&quot;)</code></pre>
+        <p><a href="06_skew_fallback_and_people/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> The model service is down during card authorisation. What happens?</p><details><summary>Expected answer</summary><p>A documented fallback rule decides (for example the existing rules engine), and the outage is logged.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Training–serving skew is a top production failure mode.</p>
+  <p class="transition">With many models and versions, how do we stay organised? That&#x27;s MLOps.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-7">
+  <h2><span class="slide-number">07</span> MLOps</h2>
+  <p class="timing">5 min</p>
+  <div class="lead"><p>MLOps is the assembly line around the model: data in, train, check, deploy, watch. It&#x27;s automated and every step is recorded. The registry is the library of model versions, and the champion label is like the Today&#x27;s special sign in a restaurant: the waiter serves whatever the sign points to.</p></div>
+  <ul class="say"><li>Experiment tracking (MLflow): every run&#x27;s settings, scores and files.</li><li>Model registry: named versions with aliases such as champion and challenger.</li><li>The app asks for mizan-fraud@champion, never for a file path.</li><li>Reproducibility needs three versions: data, code and environment. That&#x27;s lineage.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#registry">Fig 2 · Champion label</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="07_registry_and_champion_label/demo_guide.html">Demo guide</a><a href="07_registry_and_champion_label/starter.py">Starter code</a><a href="07_registry_and_champion_label/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import logging
+import shutil
+import warnings
+
+warnings.filterwarnings(&quot;ignore&quot;)                    # keep library notices out of the class demo
+
+from pathlib import Path
+
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+from mlflow import MlflowClient
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+logging.getLogger(&quot;mlflow&quot;).setLevel(logging.ERROR)
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+train, check = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;]
+
+OUT = Path(&quot;demo_output&quot;)
+shutil.rmtree(OUT, ignore_errors=True)               # start the registry fresh each time
+OUT.mkdir()
+mlflow.set_tracking_uri(f&quot;sqlite:///{OUT / &#x27;registry.db&#x27;}&quot;)
+mlflow.set_experiment(experiment_id=mlflow.create_experiment(&quot;mizan-fraud&quot;, artifact_location=(OUT / &quot;files&quot;).resolve().as_uri()))
+registry = MlflowClient()
+
+def who_is_live():
+    version = registry.get_model_version_by_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;)
+    mlflow.sklearn.load_model(&quot;models:/mizan-fraud@champion&quot;)        # what the fraud app does at start-up
+    return f&quot;version {version.version} ({registry.get_run(version.run_id).info.run_name})&quot;</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Log two candidates as numbered versions</h3>
+  <div class="pair">
+    <div><p>MLflow logs each training run: its settings, its score and the model itself. Registering it gives it a version number, like a book in a library catalogue.</p></div>
+    <div>
+      <p class="expected">MLflow prints Created version 1 and 2. Version 1, simple-logistic, scores PR-AUC 0.384; version 2, boosted-trees, scores 0.298 on the later months.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>candidates = {&quot;simple-logistic&quot;: make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler(), LogisticRegression(max_iter=1000)),
+              &quot;boosted-trees&quot;: HistGradientBoostingClassifier(random_state=0)}
+for name, model in candidates.items():
+    with mlflow.start_run(run_name=name):
+        model.fit(train[FEATURES], train[&quot;is_fraud&quot;])
+        pr_auc = average_precision_score(check[&quot;is_fraud&quot;], model.predict_proba(check[FEATURES])[:, 1])
+        mlflow.log_params({&quot;model&quot;: name, &quot;rows&quot;: len(train)})
+        mlflow.log_metric(&quot;pr_auc&quot;, pr_auc)
+        mlflow.sklearn.log_model(model, name=&quot;model&quot;, registered_model_name=&quot;mizan-fraud&quot;, serialization_format=&quot;cloudpickle&quot;)
+    print(f&quot;   {name}: PR-AUC {pr_auc:.3f}&quot;)</code></pre>
+        <p><a href="07_registry_and_champion_label/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Put the champion label on version 1</h3>
+  <div class="pair">
+    <div><p>The fraud app never asks for a file. It asks for the champion. We put that label on version 1.</p></div>
+    <div>
+      <p class="expected">The app gets version 1 (simple-logistic).</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 1)
+print(&quot;The fraud app asks for &#x27;models:/mizan-fraud@champion&#x27; and gets&quot;, who_is_live())</code></pre>
+        <p><a href="07_registry_and_champion_label/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Promote version 2, then roll back</h3>
+  <div class="pair">
+    <div><p>Promotion moves the label to version 2. Rollback moves it back. Nothing else changes, and the registry records each move.</p></div>
+    <div>
+      <p class="expected">After promotion: version 2. After rollback: version 1. Version 2 scored lower on recent months, which is a good reason to roll back.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 2)
+print(&quot;After promotion:&quot;, who_is_live())
+registry.set_registered_model_alias(&quot;mizan-fraud&quot;, &quot;champion&quot;, 1)
+print(&quot;After rollback: &quot;, who_is_live())
+print(&quot;No code changed and no file was copied. Only the label moved, and the registry recorded each move.&quot;)</code></pre>
+        <p><a href="07_registry_and_champion_label/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Why use aliases instead of file paths?</p><details><summary>Expected answer</summary><p>Promotion and rollback become one recorded registry change: instant, auditable, no code redeploy.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Experiment tracking · model registry · lineage · reproducibility.</p>
+  <p class="transition">Before a new version gets the champion label, it has to pass a test.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-8">
+  <h2><span class="slide-number">08</span> CI/CD for ML</h2>
+  <p class="timing">4 min</p>
+  <div class="lead"><p>A quality gate is the safety inspection before a new car leaves the factory, written as code, with a printed certificate. Then comes the test drive: in shadow mode the new driver sits beside the old one and only says what they would do. In a canary, the new driver takes a few real trips.</p></div>
+  <ul class="say"><li>CI tests code, data contracts and model quality on every change.</li><li>The gate checks: a performance floor, speed, fairness and forbidden features. If any check fails, the champion stays live.</li><li>The gate&#x27;s JSON output is attached to the change ticket as evidence.</li><li>CD rolls out step by step: shadow, then canary, then everyone.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#canary">Fig 3 · Shadow and canary</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="08_quality_gate_shadow_canary/demo_guide.html">Demo guide</a><a href="08_quality_gate_shadow_canary/starter.py">Starter code</a><a href="08_quality_gate_shadow_canary/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import json
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import average_precision_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+payments[&quot;amount_vs_salary&quot;] = payments[&quot;amount_aed&quot;] / payments[&quot;customer_monthly_salary_aed&quot;]
+payments[&quot;home_emirate_code&quot;] = payments[&quot;customer_home_emirate&quot;].astype(&quot;category&quot;).cat.codes
+train, check = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+CHAMPION = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;, &quot;is_3ds_authenticated&quot;]
+FORBIDDEN = {&quot;home_emirate_code&quot;, &quot;customer_id&quot;}      # policy: no stand-ins for where people come from, no IDs
+OUT = Path(&quot;demo_output&quot;)
+OUT.mkdir(exist_ok=True)
+
+def train_on(features):
+    return HistGradientBoostingClassifier(random_state=0).fit(train[features], train[&quot;is_fraud&quot;]), features
+
+champion = train_on(CHAMPION)</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. The quality gate: policy written as code</h3>
+  <div class="pair">
+    <div><p>A quality gate is the safety inspection, written as code. Three rules: good enough (PR-AUC at least 0.30), fast enough (within 50 ms) and no forbidden features. The result is saved as evidence.</p></div>
+    <div>
+      <p class="expected">The champion passes: PR-AUC 0.319, about 1 ms per answer, no forbidden features.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>def quality_gate(candidate):
+    model, features = candidate
+    pr_auc = average_precision_score(check[&quot;is_fraud&quot;], model.predict_proba(check[features])[:, 1])
+    start = time.perf_counter()
+    for i in range(200):
+        model.predict_proba(check[features].iloc[[i]])
+    answer_ms = (time.perf_counter() - start) * 1000 / 200
+    checks = {&quot;PR-AUC at least 0.30&quot;: round(pr_auc, 3) &gt;= 0.30,
+              &quot;answers within 50 ms&quot;: answer_ms &lt;= 50,
+              &quot;no forbidden features&quot;: not FORBIDDEN &amp; set(features)}
+    return {&quot;decision&quot;: &quot;PASS&quot; if all(checks.values()) else &quot;FAIL&quot;, &quot;pr_auc&quot;: round(pr_auc, 3),
+            &quot;answer_ms&quot;: round(answer_ms, 2), &quot;checks&quot;: checks}
+
+print(&quot;Champion:&quot;, json.dumps(quality_gate(champion), indent=2))</code></pre>
+        <p><a href="08_quality_gate_shadow_canary/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Two challengers knock on the gate</h3>
+  <div class="pair">
+    <div><p>Two challengers. One sneaks in the customer&#x27;s home emirate, a stand-in for where people come from, which bank policy forbids. The other adds amount compared with salary.</p></div>
+    <div>
+      <p class="expected">With home emirate: FAIL on forbidden features, even though its PR-AUC is higher (0.366). With amount vs salary: PASS, PR-AUC 0.397. The evidence file is saved.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>sneaky = train_on(CHAMPION + [&quot;home_emirate_code&quot;])
+honest = train_on(CHAMPION + [&quot;amount_vs_salary&quot;])
+for name, candidate in [(&quot;with home emirate&quot;, sneaky), (&quot;with amount vs salary&quot;, honest)]:
+    verdict = quality_gate(candidate)
+    print(f&quot;   {name}: {verdict[&#x27;decision&#x27;]}  (PR-AUC {verdict[&#x27;pr_auc&#x27;]}, failed: {[c for c, ok in verdict[&#x27;checks&#x27;].items() if not ok]})&quot;)
+(OUT / &quot;gate_evidence.json&quot;).write_text(json.dumps(quality_gate(honest), indent=2))
+print(&quot;Saved demo_output/gate_evidence.json to attach to the change ticket&quot;)</code></pre>
+        <p><a href="08_quality_gate_shadow_canary/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Shadow first, then canary</h3>
+  <div class="pair">
+    <div><p>Shadow: the new model only watches and records. Canary: it decides for real, for a small share of payments.</p></div>
+    <div>
+      <p class="expected">In shadow the two models disagree on 48 of 10,000 payments. In a 5% canary the new model decides 503 payments, and 28 of the 50 frauds in the sample are held.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>live = check.sample(10_000, random_state=1)
+def holds(candidate):
+    model, features = candidate
+    risk = model.predict_proba(live[features])[:, 1]
+    return risk &gt;= np.quantile(risk, 0.99)            # each model holds its riskiest 1%
+
+old, new = holds(champion), holds(honest)
+print(f&quot;Shadow: the old model decides all {len(live):,}. The new one only records its answers.&quot;)
+print(f&quot;   They disagree on {(old != new).sum()} payments; the team checks those before switching.&quot;)
+canary = np.random.default_rng(0).random(len(live)) &lt; 0.05
+decisions = np.where(canary, new, old)
+print(f&quot;Canary: the new model decides {canary.sum()} payments (5%), the old model decides {(~canary).sum()}.&quot;)
+print(f&quot;   Frauds held in these {len(live):,} payments: {live[&#x27;is_fraud&#x27;][decisions].sum()} of {live[&#x27;is_fraud&#x27;].sum()}&quot;)</code></pre>
+        <p><a href="08_quality_gate_shadow_canary/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> What&#x27;s the difference between shadow and canary?</p><details><summary>Expected answer</summary><p>Shadow: the new model scores but the old one still decides. Canary: the new model decides for a small share of traffic.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> The gate&#x27;s output is evidence attached to the change ticket.</p>
+  <p class="transition">Now let&#x27;s do it on the real fraud model in Demo D5.1.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-9">
+  <h2><span class="slide-number">09</span> ▶ DEMO D5.1 — Ship it</h2>
+  <p class="timing">45 min · 09:05</p>
+  <div class="lead"><p>Open Day5/Demos/D5.1_Ship_It_Serve_Track_Register. It runs slides 2 to 8 on the fraud model from Day 3: artefact, batch and real time, FastAPI, MLflow registry and the quality gate.</p></div>
+  <ul class="say"><li>Say: we take the Day 3 fraud forest and walk it all the way to a governed service.</li><li>Low-code route: if the group is new to Python, or time is short, run Basic Demos 02 to 08 instead (about 45 minutes). Each step is a few lines with one striking result.</li><li>Either way, end on the gate: a new model only goes live if the checks pass.</li></ul>
+  <p class="files"><a href="../Demos/D5.1_Ship_It_Serve_Track_Register/D5.1_Demo_Guide.html">D5.1 demo guide</a><a href="../Demos/D5.1_Ship_It_Serve_Track_Register/D5.1_Demo_Solution.ipynb">D5.1 solution notebook</a></p><table class="plan"><tr><th>Low-code route</th><th>Minutes</th></tr><tr><td>02 Train once, answer all day</td><td>4</td></tr><tr><td>03 Pack, fingerprint, pickle warning</td><td>6</td></tr><tr><td>04 Batch or real time</td><td>4</td></tr><tr><td>05 Model behind a door</td><td>8</td></tr><tr><td>06 Skew, fallback and people</td><td>7</td></tr><tr><td>07 Registry and champion label</td><td>8</td></tr><tr><td>08 Quality gate, shadow and canary</td><td>8</td></tr></table>
+  <p class="transition">Break, then Lab L5.1.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-10">
+  <h2><span class="slide-number">10</span> ▶ LAB L5.1 — Deploy the MIZAN fraud service</h2>
+  <p class="timing">90 min · 10:05</p>
+  <div class="lead"><p>Now you deploy the fraud service end to end, at the level that suits you: Level 1 from scratch, Level 2 guided, Level 3 the complete solution to read and run.</p></div>
+  <ul class="say"><li>Make sure everyone ends with checkpoints/mizan_fraud/ and checkpoints/mlflow/: Lab 5.2 needs them. Copies ship with the course if someone falls behind.</li><li>Circulate and ask: where is input validation in your service? What would the gate do with a model that uses a forbidden feature?</li><li>Watch for the skew step: features rebuilt without card history change most rows.</li></ul>
+  <p class="files"><a href="../Labs/L5.1_Deploy_Fraud_Service/L5.1_Lab_Guide.html">L5.1 lab guide</a></p>
+  <p class="transition">After the lab: the model is live. What could go wrong next? That&#x27;s the afternoon.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-11">
+  <h2><span class="slide-number">11</span> Production monitoring</h2>
+  <p class="timing">9 min · 11:35</p>
+  <div class="lead"><p>A car dashboard has many lights: engine, oil, tyres, fuel. A live model needs the same. Five lights: is the service healthy, is the data whole, have the inputs moved, have the scores moved, and is it still right? The last one comes on late, because fraud is only confirmed weeks later.</p></div>
+  <ul class="say"><li>1 Service health: speed, errors, traffic.</li><li>2 Data quality and schema: missing values, new categories.</li><li>3 Data drift on inputs: PSI and the KS test.</li><li>4 Prediction drift: the score distribution and the share flagged.</li><li>5 Performance, once labels arrive: chargebacks take weeks, churn takes six months.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#drift">Fig 4 · Drift station</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="11_five_layer_monitor/demo_guide.html">Demo guide</a><a href="11_five_layer_monitor/starter.py">Starter code</a><a href="11_five_layer_monitor/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+before = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)                 # Apr-Sep 2025: training time
+after = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)      # Oct-Nov 2025: live traffic
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+train, held_back = before.iloc[:1_000_000].sample(300_000, random_state=0), before.iloc[1_000_000:]
+model = HistGradientBoostingClassifier(random_state=0).fit(train[FEATURES], train[&quot;is_fraud&quot;])
+cutoff = np.quantile(model.predict_proba(held_back[FEATURES])[:, 1], 0.99)      # hold the riskiest 1%
+
+def psi(expected, actual, bins=10):                  # Population Stability Index: how far a column moved
+    edges = np.unique(np.quantile(expected.dropna(), np.linspace(0, 1, bins + 1)))
+    edges[0], edges[-1] = -np.inf, np.inf
+    e = np.clip(np.histogram(expected.dropna(), edges)[0] / expected.notna().sum(), 1e-6, None)
+    a = np.clip(np.histogram(actual.dropna(), edges)[0] / actual.notna().sum(), 1e-6, None)
+    return float(np.sum((a - e) * np.log(a / e)))</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Layers 1 and 2: is the service up, and is the data whole?</h3>
+  <div class="pair">
+    <div><p>Layers 1 and 2: is the service answering quickly, and is the data whole? We compare two live months with the training months.</p></div>
+    <div>
+      <p class="expected">About 1 ms per answer. merchant_risk_score missing jumps from 0% to 7%, which means a system upstream broke. A new channel, Digital_Wallet, is 15.3% of payments.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>start = time.perf_counter()
+for i in range(300):
+    model.predict_proba(after[FEATURES].iloc[[i]])
+answer_ms = (time.perf_counter() - start) * 1000 / 300
+missing_before, missing_after = before[&quot;merchant_risk_score&quot;].isna().mean(), after[&quot;merchant_risk_score&quot;].isna().mean()
+new_channels = sorted(set(after[&quot;channel&quot;]) - set(before[&quot;channel&quot;]))
+print(f&quot;Average answer time: {answer_ms:.2f} ms&quot;)
+print(f&quot;merchant_risk_score missing: {missing_before:.1%} before, {missing_after:.1%} now&quot;)
+print(&quot;Channels the model has never seen:&quot;, new_channels, f&quot;({after[&#x27;channel&#x27;].isin(new_channels).mean():.1%} of payments)&quot;)</code></pre>
+        <p><a href="11_five_layer_monitor/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Layers 3 and 4: have the inputs or the scores moved?</h3>
+  <div class="pair">
+    <div><p>Layers 3 and 4: have the inputs moved, or the scores? PSI measures how far the shape of a column has moved.</p></div>
+    <div>
+      <p class="expected">All four inputs have PSI of 0.01 or less: stable. The model holds about 0.9% of payments, close to the planned 1%.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>drift = {col: psi(held_back[col], after[col]) for col in [&quot;amount_aed&quot;, &quot;distance_from_home_km&quot;, &quot;customer_age&quot;, &quot;card_tenure_months&quot;]}
+print(&quot;PSI by input:&quot;, {col: round(value, 3) for col, value in drift.items()})
+after[&quot;risk&quot;] = model.predict_proba(after[FEATURES])[:, 1]
+print(f&quot;Share of payments held: 1.0% expected, {(after[&#x27;risk&#x27;] &gt;= cutoff).mean():.2%} now&quot;)</code></pre>
+        <p><a href="11_five_layer_monitor/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Layer 5, once the answers arrive, and the board</h3>
+  <div class="pair">
+    <div><p>Layer 5 is performance. It needs the real answers, which arrive weeks later. Then print the board.</p></div>
+    <div>
+      <p class="expected">Health OK, data quality ALERT, input drift OK, score drift OK, performance ALERT: the model catches 45% of fraud, down from 64%. The inputs looked fine; the results did not.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>caught_then = recall_score(held_back[&quot;is_fraud&quot;], model.predict_proba(held_back[FEATURES])[:, 1] &gt;= cutoff)
+caught_now = recall_score(after[&quot;is_fraud&quot;], after[&quot;risk&quot;] &gt;= cutoff)
+board = [(&quot;1 Service health&quot;, answer_ms &lt; 50, f&quot;{answer_ms:.2f} ms per answer&quot;),
+         (&quot;2 Data quality&quot;, missing_after - missing_before &lt; 0.01 and not new_channels, f&quot;{missing_after:.1%} risk scores missing; new channel {new_channels}&quot;),
+         (&quot;3 Input drift&quot;, max(drift.values()) &lt; 0.1, f&quot;largest PSI {max(drift.values()):.3f}&quot;),
+         (&quot;4 Score drift&quot;, abs((after[&quot;risk&quot;] &gt;= cutoff).mean() - 0.01) &lt; 0.003, f&quot;{(after[&#x27;risk&#x27;] &gt;= cutoff).mean():.2%} held&quot;),
+         (&quot;5 Performance&quot;, caught_now &gt; caught_then - 0.05, f&quot;catches {caught_now:.0%} of fraud, was {caught_then:.0%}&quot;)]
+for layer, ok, detail in board:
+    print(f&quot;{layer:&lt;18} {&#x27;OK   &#x27; if ok else &#x27;ALERT&#x27;}  {detail}&quot;)</code></pre>
+        <p><a href="11_five_layer_monitor/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Churn labels take 6 months. What do you monitor in month 1?</p><details><summary>Expected answer</summary><p>Schema, data drift, the score distribution and band shares. These are the leading signals.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Leading signals (drift) versus lagging signals (performance).</p>
+  <p class="transition">Two of those lights are about drift. They don&#x27;t mean the same thing.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-12">
+  <h2><span class="slide-number">12</span> Data drift vs concept drift</h2>
+  <p class="timing">9 min</p>
+  <div class="lead"><p>Data drift: different customers walk into the shop. A new wallet app launched and suddenly 15% of payments come through it. Concept drift: the same-looking customer now means something different. Scammers talk victims into paying from their own phone, so fraud looks normal.</p></div>
+  <ul class="say"><li>Data drift is a change in P(X), the inputs. Concept drift is a change in P(y | X), what the inputs mean.</li><li>PSI: below 0.1 stable, 0.1 to 0.25 moderate, above 0.25 major.</li><li>Triggers: retrain on a schedule, or when a threshold is crossed (event-driven).</li><li>Retraining helps only if the clues can see the new pattern. Sometimes you need new features.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#drift">Fig 4 · Drift station</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="12_data_drift_or_concept_drift/demo_guide.html">Demo guide</a><a href="12_data_drift_or_concept_drift/starter.py">Starter code</a><a href="12_data_drift_or_concept_drift/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+before = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)                 # Apr-Sep 2025
+after = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions_prod_2025Q4.csv.gz&quot;)      # Oct-Nov 2025
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;, &quot;customer_age&quot;]
+for rows in (before, after):                          # extra clues, used in step 3
+    rows[&quot;hour&quot;] = pd.to_datetime(rows[&quot;txn_ts&quot;]).dt.hour
+    rows[&quot;amount_vs_salary&quot;] = rows[&quot;amount_aed&quot;] / rows[&quot;customer_monthly_salary_aed&quot;]
+    rows[&quot;is_wallet&quot;] = (rows[&quot;channel&quot;] == &quot;Digital_Wallet&quot;).astype(int)
+    rows[&quot;is_online&quot;] = (rows[&quot;channel&quot;] == &quot;E-Commerce&quot;).astype(int)
+    rows[&quot;is_atm&quot;] = (rows[&quot;channel&quot;] == &quot;ATM&quot;).astype(int)
+    rows[&quot;is_abroad&quot;] = (rows[&quot;merchant_country&quot;] != &quot;AE&quot;).astype(int)
+october, november = after[after[&quot;txn_ts&quot;] &lt; &quot;2025-11-01&quot;], after[after[&quot;txn_ts&quot;] &gt;= &quot;2025-11-01&quot;]
+
+def share_psi(expected, actual):                     # PSI for a column of categories
+    e, a = expected.value_counts(normalize=True), actual.value_counts(normalize=True)
+    names = e.index.union(a.index)
+    e, a = e.reindex(names, fill_value=0).clip(1e-4), a.reindex(names, fill_value=0).clip(1e-4)
+    return float(((a - e) * np.log(a / e)).sum())
+
+def november_catch_rate(train_rows, clues):          # train, set the 1% cut-off on October, test on November
+    model = HistGradientBoostingClassifier(random_state=0).fit(train_rows[clues], train_rows[&quot;is_fraud&quot;])
+    cutoff = np.quantile(model.predict_proba(october[clues])[:, 1], 0.99)
+    return recall_score(november[&quot;is_fraud&quot;], model.predict_proba(november[clues])[:, 1] &gt;= cutoff)</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Data drift: what the payments look like has changed</h3>
+  <div class="pair">
+    <div><p>Data drift: the inputs change. In October a wallet app launched, so the mix of payment channels changed overnight.</p></div>
+    <div>
+      <p class="expected">Digital_Wallet goes from 0% to 15.3%, and Contactless falls from 41.6% to 32.5%. PSI on channel is 1.16, far above 0.25.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>mix = pd.DataFrame({&quot;Apr-Sep&quot;: before[&quot;channel&quot;].value_counts(normalize=True),
+                    &quot;Oct-Nov&quot;: after[&quot;channel&quot;].value_counts(normalize=True)}).fillna(0)
+print(mix.round(3).to_string())
+print(f&quot;PSI on channel: {share_psi(before[&#x27;channel&#x27;], after[&#x27;channel&#x27;]):.2f}   (above 0.25 = major shift: a new wallet app launched)&quot;)</code></pre>
+        <p><a href="12_data_drift_or_concept_drift/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Concept drift: the same-looking payment now means something else</h3>
+  <div class="pair">
+    <div><p>Concept drift: the same-looking payment now means something different. Look at the frauds only.</p></div>
+    <div>
+      <p class="expected">Among frauds, the share from a new device falls from 79% to 55%, and the share that passed 3-D Secure rises from 33% to 45%. Fraud now looks like a normal payment.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>for name, rows in [(&quot;Apr-Sep&quot;, before), (&quot;Oct-Nov&quot;, after)]:
+    fraud = rows[rows[&quot;is_fraud&quot;] == 1]
+    print(f&quot;{name}: of the frauds, {fraud[&#x27;is_new_device&#x27;].mean():.0%} came from a new device &quot;
+          f&quot;and {fraud[&#x27;is_3ds_authenticated&#x27;].mean():.0%} passed the 3-D Secure check&quot;)
+print(&quot;Scammers now talk customers into paying from their OWN phone, so the old warning signs are missing.&quot;)</code></pre>
+        <p><a href="12_data_drift_or_concept_drift/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Retrain: recent answers, and new clues</h3>
+  <div class="pair">
+    <div><p>Retraining on recent answers is the usual fix. But if the clues can&#x27;t see the new scam, retraining alone won&#x27;t help.</p></div>
+    <div>
+      <p class="expected">The old model catches 48% of November fraud. Retrained with the same clues: 49%. Retrained with new clues: 60%.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>recent = pd.concat([before.iloc[-600_000:], october])    # the last few months, including October&#x27;s confirmed answers
+new_clues = FEATURES + [&quot;hour&quot;, &quot;amount_vs_salary&quot;, &quot;is_wallet&quot;, &quot;is_online&quot;, &quot;is_atm&quot;, &quot;is_abroad&quot;]
+print(f&quot;Old model, old clues:       catches {november_catch_rate(before, FEATURES):.0%} of November fraud&quot;)
+print(f&quot;Retrained, same clues:      catches {november_catch_rate(recent, FEATURES):.0%}&quot;)
+print(f&quot;Retrained, with new clues:  catches {november_catch_rate(recent, new_clues):.0%}&quot;)</code></pre>
+        <p><a href="12_data_drift_or_concept_drift/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> PSI on every input is near 0, but fraud losses double. Which drift?</p><details><summary>Expected answer</summary><p>Concept drift: the relationship changed, not the inputs.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> PSI &lt; 0.1 stable · 0.1–0.25 moderate · &gt; 0.25 major shift.</p>
+  <p class="transition">Some changes aren&#x27;t accidents. Some people want the model to fail.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-13">
+  <h2><span class="slide-number">13</span> Securing ML systems</h2>
+  <p class="timing">8 min</p>
+  <div class="lead"><p>Three ways to attack a model. Trick the guard: change a payment until it slips through, that&#x27;s evasion. Copy the key: ask the API so many questions that you can build your own copy, that&#x27;s extraction. Spoil the textbook: slip wrong answers into the training data, that&#x27;s poisoning.</p></div>
+  <ul class="say"><li>Evasion happens at inference. Poisoning happens at training. Extraction and inversion happen through the API.</li><li>Defences: rate limits and query monitoring, return a decision rather than an exact score, protect the label pipeline.</li><li>Privacy: collect only the personal data you need, control access, set retention periods. UAE PDPL applies.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#copy">Fig 5 · Copying a model</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="13_three_attacks_on_a_model/demo_guide.html">Demo guide</a><a href="13_three_attacks_on_a_model/starter.py">Starter code</a><a href="13_three_attacks_on_a_model/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import recall_score
+from sklearn.tree import DecisionTreeRegressor
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+payments = pd.read_csv(ROOT / &quot;data&quot; / &quot;card_transactions.csv.gz&quot;)
+train, held_back = payments.iloc[:1_000_000].sample(300_000, random_state=0), payments.iloc[1_000_000:]
+FEATURES = [&quot;amount_aed&quot;, &quot;merchant_risk_score&quot;, &quot;distance_from_home_km&quot;, &quot;is_new_device&quot;,
+            &quot;is_3ds_authenticated&quot;, &quot;card_tenure_months&quot;]
+bank_model = HistGradientBoostingClassifier(random_state=0).fit(train[FEATURES], train[&quot;is_fraud&quot;])
+bank_risk = bank_model.predict_proba(held_back[FEATURES])[:, 1]
+cutoff = np.quantile(bank_risk, 0.99)                 # the bank holds its riskiest 1%</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Evasion: the fraudster changes the payment until it slips through</h3>
+  <div class="pair">
+    <div><p>Evasion: a fraudster tries small changes until the payment slips through.</p></div>
+    <div>
+      <p class="expected">First try: risk 57.1%, held. A smaller amount: 56.2%, still held. From the victim&#x27;s own phone: 0.2%, gets through. The model leans heavily on new device.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>stolen = held_back[(held_back[&quot;is_fraud&quot;] == 1) &amp; (bank_risk &gt;= cutoff) &amp; (held_back[&quot;is_new_device&quot;] == 1)].iloc[[0]]
+tries = [(&quot;first try&quot;, {}),
+         (&quot;split into a smaller amount&quot;, {&quot;amount_aed&quot;: stolen[&quot;amount_aed&quot;].iloc[0] / 4}),
+         (&quot;...and use the victim&#x27;s own phone&quot;, {&quot;amount_aed&quot;: stolen[&quot;amount_aed&quot;].iloc[0] / 4, &quot;is_new_device&quot;: 0})]
+for name, change in tries:
+    risk = bank_model.predict_proba(stolen.assign(**change)[FEATURES])[0, 1]
+    print(f&quot;   {name:&lt;36} risk {risk:6.1%}  {&#x27;HELD&#x27; if risk &gt;= cutoff else &#x27;gets through&#x27;}&quot;)</code></pre>
+        <p><a href="13_three_attacks_on_a_model/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Copying: ask the model enough questions and build your own</h3>
+  <div class="pair">
+    <div><p>Extraction: the attacker can&#x27;t see inside the model, but can ask questions, read the answers and build a copy.</p></div>
+    <div>
+      <p class="expected">The copy matches 10% of the bank&#x27;s holds after 100 questions, 26% after 1,000 and 91% after 50,000. That is why rate limits matter.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>questions, test = held_back.iloc[:200_000], held_back.iloc[200_000:]
+bank_holds = bank_model.predict_proba(test[FEATURES])[:, 1] &gt;= cutoff
+for asked in [100, 1_000, 50_000]:                   # what a rate limit allows the attacker to ask
+    sample = questions.sample(asked, random_state=0)
+    answers = bank_model.predict_proba(sample[FEATURES])[:, 1]
+    copy = DecisionTreeRegressor(max_depth=10, random_state=0).fit(sample[FEATURES].fillna(-1), answers)
+    copy_risk = copy.predict(test[FEATURES].fillna(-1))
+    copy_holds = copy_risk &gt;= np.quantile(copy_risk, 0.99)
+    print(f&quot;   after {asked:&gt;6,} questions the copy agrees on {(copy_holds &amp; bank_holds).sum() / bank_holds.sum():.0%} of the payments the bank would hold&quot;)</code></pre>
+        <p><a href="13_three_attacks_on_a_model/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Poisoning: corrupt the answers the next model learns from</h3>
+  <div class="pair">
+    <div><p>Poisoning: if attackers can get fraud relabelled as genuine, the next model learns the wrong lesson.</p></div>
+    <div>
+      <p class="expected">Trained on clean answers, the model catches 56% of fraud. With 60% of fraud labels flipped: 45%.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>poisoned = train.copy()
+frauds = poisoned.index[poisoned[&quot;is_fraud&quot;] == 1]
+poisoned.loc[np.random.default_rng(0).choice(frauds, len(frauds) * 6 // 10, replace=False), &quot;is_fraud&quot;] = 0   # 60% relabelled &quot;genuine&quot;
+for name, rows in [(&quot;clean answers&quot;, train), (&quot;poisoned answers&quot;, poisoned)]:
+    model = HistGradientBoostingClassifier(random_state=0).fit(rows[FEATURES], rows[&quot;is_fraud&quot;])
+    risk = model.predict_proba(held_back[FEATURES])[:, 1]
+    print(f&quot;   trained on {name:&lt;17} catches {recall_score(held_back[&#x27;is_fraud&#x27;], risk &gt;= np.quantile(risk, 0.99)):.0%} of fraud&quot;)</code></pre>
+        <p><a href="13_three_attacks_on_a_model/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Why rate-limit a scoring API that returns probabilities?</p><details><summary>Expected answer</summary><p>Unlimited questions let an attacker copy the model or map exactly where its decision line is.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Evasion at inference · poisoning at training · extraction and inversion via the API.</p>
+  <p class="transition">A model can be secure and still be unfair. Last topic before lunch.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-14">
+  <h2><span class="slide-number">14</span> Responsible AI &amp; governance</h2>
+  <p class="timing">9 min</p>
+  <div class="lead"><p>Fairness starts with a simple question: who gets the offer, group by group? The four-fifths rule is a smoke alarm, not a fire: below 0.8 means look closer. Then explain each decision with reason codes, and write it all down in a model card.</p></div>
+  <ul class="say"><li>Disparate impact ratio = a group&#x27;s selection rate divided by the highest group&#x27;s.</li><li>Equal opportunity: among people who really left, what share of each group did we catch?</li><li>Explainability: reason codes per decision. Governance: model cards, model risk management, approvals.</li><li>UAE context: CBUAE guidance and the PDPL.</li></ul>
+  <p class="visual">Show the picture: <a href="Day5_Visual_Explainers.html#fair">Fig 6 · Fair share</a>. Press its buttons while you say the lines above.</p>
+  <div class="files"><a href="14_fairness_and_reasons/demo_guide.html">Demo guide</a><a href="14_fairness_and_reasons/starter.py">Starter code</a><a href="14_fairness_and_reasons/solution.py">Complete solution</a></div>
+  <details class="step-code"><summary>Setup code</summary><pre><code>from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / &quot;data&quot; / &quot;generate_data.py&quot;).exists())
+customers = pd.read_parquet(ROOT / &quot;checkpoints&quot; / &quot;customers_clean.parquet&quot;)
+scores = pd.read_parquet(ROOT / &quot;checkpoints&quot; / &quot;churn_scores.parquet&quot;)        # the Day 3 churn champion&#x27;s scores
+test = customers.merge(scores, on=&quot;customer_id&quot;).query(&quot;split == &#x27;test&#x27;&quot;)
+test[&quot;offered&quot;] = test[&quot;p_churn&quot;] &gt;= test[&quot;p_churn&quot;].quantile(0.90)            # retention offer to the top 10%</code></pre></details>
+  <div class="pair headings" aria-hidden="true"><span>Say</span><span>Show and check</span></div>
+<div class="demo-row">
+  <h3>1. Who gets the offer? Selection rate by group</h3>
+  <div class="pair">
+    <div><p>The retention campaign offers a deal to the top 10% of churn scores. What share of each group gets it? Compare each group with the highest.</p></div>
+    <div>
+      <p class="expected">Emirati (0.61) and Western (0.67) customers are flagged for review, below 0.8 of the highest group.</p>
+      <details class="step-code">
+        <summary>Show step 1 code</summary>
+        <pre><code>rate = test.groupby(&quot;nationality_group&quot;)[&quot;offered&quot;].mean()
+check = pd.DataFrame({&quot;offered&quot;: rate.round(3), &quot;vs_highest&quot;: (rate / rate.max()).round(2)})
+check[&quot;flag&quot;] = np.where(check[&quot;vs_highest&quot;] &lt; 0.8, &quot;REVIEW (below 0.8)&quot;, &quot;&quot;)
+print(check.sort_values(&quot;vs_highest&quot;).to_string())</code></pre>
+        <p><a href="14_fairness_and_reasons/demo_guide.html#step-1">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>2. Look at outcomes too: of the people who really left, who got the offer?</h3>
+  <div class="pair">
+    <div><p>Now look only at customers who really left. Did each group&#x27;s leavers get the offer?</p></div>
+    <div>
+      <p class="expected">Only Emirati stays below 0.8 (0.73); Western rises to 0.82. Emirati customers really do leave less often (10.8%, against about 12% for others). That&#x27;s why the flag starts a review rather than settling it.</p>
+      <details class="step-code">
+        <summary>Show step 2 code</summary>
+        <pre><code>leavers = test[test[&quot;churned_6m&quot;] == 1]
+caught = leavers.groupby(&quot;nationality_group&quot;)[&quot;offered&quot;].mean()
+outcome = pd.DataFrame({&quot;real_leavers&quot;: leavers.groupby(&quot;nationality_group&quot;).size(),
+                        &quot;offered&quot;: caught.round(3), &quot;vs_highest&quot;: (caught / caught.max()).round(2)})
+print(outcome.sort_values(&quot;vs_highest&quot;).to_string())
+print(f&quot;Leave rate by group: {test.groupby(&#x27;nationality_group&#x27;)[&#x27;churned_6m&#x27;].mean().round(3).to_dict()}&quot;)</code></pre>
+        <p><a href="14_fairness_and_reasons/demo_guide.html#step-2">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="demo-row">
+  <h3>3. Reason codes: why this customer?</h3>
+  <div class="pair">
+    <div><p>Reason codes: for one customer, which clues pushed the score up the most? These go into the call script or the letter.</p></div>
+    <div>
+      <p class="expected">Customer HGB1000103: 2 complaints in the last year, salary not paid into HGB, and only 31 months with the bank.</p>
+      <details class="step-code">
+        <summary>Show step 3 code</summary>
+        <pre><code>REASONS = {&quot;complaints_12m&quot;: &quot;{v:g} complaints in the last year&quot;, &quot;digital_logins_30d&quot;: &quot;only {v:g} app logins this month&quot;,
+           &quot;num_products&quot;: &quot;only {v:g} products with the bank&quot;, &quot;tenure_months&quot;: &quot;only {v:g} months with the bank&quot;,
+           &quot;salary_transfer&quot;: &quot;salary not paid into HGB&quot;}
+clues = list(REASONS)
+train = customers.merge(scores, on=&quot;customer_id&quot;).query(&quot;split == &#x27;train&#x27;&quot;)
+scaler = StandardScaler().fit(train[clues])
+explainer = LogisticRegression(max_iter=1000).fit(scaler.transform(train[clues]), train[&quot;churned_6m&quot;])
+person = test[test[&quot;offered&quot;] &amp; (test[&quot;complaints_12m&quot;] &gt; 0)].iloc[[0]]
+push = pd.Series(explainer.coef_[0] * scaler.transform(person[clues])[0], index=clues)   # how far each clue pushes this score
+print(person[[&quot;customer_id&quot;] + clues].to_string(index=False))
+print(&quot;Push per clue (+ raises risk):&quot;, {clue: round(float(w), 2) for clue, w in zip(clues, explainer.coef_[0])})
+for clue in push[push &gt; 0].nlargest(3).index:          # the three clues pushing this customer&#x27;s risk up the most
+    print(&quot;   reason:&quot;, REASONS[clue].format(v=person[clue].iloc[0]))</code></pre>
+        <p><a href="14_fairness_and_reasons/demo_guide.html#step-3">Open this step in the demo guide</a></p>
+      </details>
+    </div>
+  </div>
+</div>
+  <div class="ask"><p><b>Ask the room:</b> Disparate-impact ratio 0.61 for one nationality group. Block automatically?</p><details><summary>Expected answer</summary><p>No. It&#x27;s a screening flag. Check outcome measures such as equal opportunity, check the business reason, and record the decision.</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Disparate impact = selection-rate ratio; equal opportunity = true-positive-rate ratio.</p>
+  <p class="transition">Lunch. After lunch we put drift detection into practice in Demo D5.2.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-15">
+  <h2><span class="slide-number">15</span> ▶ DEMO D5.2 — Drift detective</h2>
+  <p class="timing">35 min · 13:10</p>
+  <div class="lead"><p>Open Day5/Demos/D5.2_Drift_Detective. Two months of real production traffic arrive, and something has changed. We find out what, how much, and whether the model still works.</p></div>
+  <ul class="say"><li>Low-code route: run Basic Demos 11 and 12 (about 20 minutes), then show Fig 4 and let the room predict which week the catch-rate gauge finally moves.</li><li>If time allows, Demo 13 (attacks) and Demo 14 (fairness) prepare for Lab 5.2.</li></ul>
+  <p class="files"><a href="../Demos/D5.2_Drift_Detective/D5.2_Demo_Guide.html">D5.2 demo guide</a><a href="../Demos/D5.2_Drift_Detective/D5.2_Demo_Solution.ipynb">D5.2 solution notebook</a></p><table class="plan"><tr><th>Low-code route</th><th>Minutes</th></tr><tr><td>11 Five-layer monitor</td><td>10</td></tr><tr><td>12 Data drift or concept drift</td><td>10</td></tr><tr><td>Fig 4 prediction game</td><td>5</td></tr><tr><td>13 or 14, if time</td><td>10</td></tr></table>
+  <p class="transition">Lab L5.2 next.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-16">
+  <h2><span class="slide-number">16</span> ▶ LAB L5.2 — Monitoring, fairness, robustness and retraining</h2>
+  <p class="timing">90 min · 13:45</p>
+  <div class="lead"><p>Now you build the monitoring report, the fairness check and a champion–challenger retrain. The report you produce is what a model risk committee would actually read.</p></div>
+  <ul class="say"><li>Push for interpretation: not only what is the PSI, but what would you do about it?</li><li>Ask each table: is this data drift or concept drift? Is this fairness flag a problem or a real difference?</li></ul>
+  <p class="files"><a href="../Labs/L5.2_Monitoring_Fairness_Retraining/L5.2_Lab_Guide.html">L5.2 lab guide</a></p>
+  <p class="transition">Break, then the capstone.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-17">
+  <h2><span class="slide-number">17</span> Capstone brief — the churn-retention service</h2>
+  <p class="timing">5 min · 15:30</p>
+  <div class="lead"><p>Your team now ships a real service: the churn-retention model, governed and monitored. Four roles, one service, five minutes to convince the committee.</p></div>
+  <ul class="say"><li>Roles for teams of 4: model owner, platform engineer, campaign analyst, risk and monitoring lead. In a team of 3, the model owner also takes risk and monitoring.</li><li>Must-haves: integrity hash, fairness gate (disparate impact and equal opportunity), reason codes, MLflow registry behind a release gate, secured API with an audit log, campaign batch job, drift simulation and a rollback drill.</li><li>It reuses work from every day: clean customers (L1.1), transaction features (L1.3), segments (L3.2), the churn champion (L3.4), the neural-network decision (L4.3) and the fraud service pattern (L5.1).</li></ul>
+  <div class="ask"><p><b>Ask the room:</b> What must every team be able to answer?</p><details><summary>Expected answer</summary><p>Should the committee approve v1? What are the risks? What will trigger retraining or rollback?</p></details></div>
+  <p class="transition">Teams form now. Go to Lab L5.3.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-18">
+  <h2><span class="slide-number">18</span> ▶ LAB L5.3 — CAPSTONE</h2>
+  <p class="timing">90 min</p>
+  <div class="lead"><p>Ship, govern and monitor the MIZAN churn service. Presentations start at 17:00 from capstone_summary.md.</p></div>
+  <ul class="say"><li>Time calls: at 45 minutes, every team should have the release gate running; at 75 minutes, stop building and write capstone_summary.md.</li><li>Circulate and push teams to interpret the fairness flags and the drift, not just run the cells.</li><li>Rollback drill: ask each team to move the champion label back and show the audit log.</li></ul>
+  <p class="files"><a href="../Labs/L5.3_Capstone_Churn_Service/L5.3_Lab_Guide.html">L5.3 lab guide</a></p>
+  <p class="transition">Presentations: five minutes per team, then questions from the committee (the rest of the room).</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-19">
+  <h2><span class="slide-number">19</span> The CAIP lifecycle — one page</h2>
+  <p class="timing">8 min · 17:00</p>
+  <div class="lead"><p>Problem, data, features, train, evaluate, tune, deploy, monitor, maintain. Every lab this week was one stage of that same wheel.</p></div>
+  <ul class="say"><li>Walk the wheel and ask the room to name the lab that covered each stage, from memory, before you show it.</li><li>The exam tests judgement at each stage: the right framing, honest validation, the right metric, a governed deployment and a monitoring plan.</li></ul>
+  <table class="plan"><tr><th>Stage</th><th>Lab this week</th></tr><tr><td>Problem, data and features</td><td>L1.1 customer data quality, L1.2 credit feature pipeline, L1.3 transaction features</td></tr><tr><td>Train and evaluate</td><td>L2.1 mortgage valuation, L2.2 ATM cash forecasting, L3.1 credit default, L3.2 segmentation, L3.3 fraud trees, L3.4 churn early warning</td></tr><tr><td>Tune and compare</td><td>L2.3 income tuning, L4.1 SVM, L4.2 deep learning, L4.3 neural-network tuning</td></tr><tr><td>Deploy</td><td>L5.1 fraud service</td></tr><tr><td>Monitor and maintain</td><td>L5.2 monitoring and retraining, L5.3 capstone</td></tr></table>
+  <div class="ask"><p><b>Ask the room:</b> Which stage did you find hardest, and which lab would you redo?</p><details><summary>Expected answer</summary><p>Collect answers; point to the Level 1 guides for home practice.</p></details></div>
+  <p class="transition">Now let&#x27;s turn all of this into exam points.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-20">
+  <h2><span class="slide-number">20</span> Exam strategy</h2>
+  <p class="timing">8 min</p>
+  <div class="lead"><p>Most AIP-210 questions are short stories with a decision at the end. Read for the decision first. Then cross out the unsafe answers: the ones that leak data, ignore imbalance, skip validation or tune on the test set. Between two answers that both work, pick the simpler one that can be explained and monitored.</p></div>
+  <ul class="say"><li>Watch the qualifiers: best, first, most appropriate.</li><li>Model one question out loud, as below, then give the room a second one to try in pairs.</li></ul>
+  <div class="worked"><p><b>Think aloud with the room.</b> A bank's fraud model shows PSI below 0.05 on every input, but confirmed fraud losses have doubled over six weeks. What should the team do <b>first</b>?</p><ol type="A"><li>Retrain at once on the same features</li><li>Check performance on recently confirmed fraud and look for a new fraud pattern</li><li>Raise the alert threshold to reduce alerts</li><li>Do nothing, because the inputs are stable</li></ol><p>Say: "The decision is what to do first. Stable inputs but worse losses: that's concept drift. D ignores the losses, so it goes. C hides the problem, so it goes. A might help later, but retraining on the same clues before we understand the new pattern is a guess; Demo 12 showed same-clue retraining moved catch rate only from 48% to 49%. B finds out what changed. Answer: B."</p></div>
+  <div class="ask"><p><b>Ask the room:</b> Two answers both work. How do you choose?</p><details><summary>Expected answer</summary><p>Pick the simpler one that is properly validated and governable, and that matches the qualifier (first step or best final solution).</p></details></div>
+  <p class="tip"><b>Exam tip:</b> Five Exam_Practice sets (about 60 questions) are in the courseware for revision.</p>
+  <p class="transition">Close the course.</p>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+<section class="slide" id="slide-21">
+  <h2><span class="slide-number">21</span> Thank you</h2>
+  <p class="timing">4 min</p>
+  <div class="lead"><p>In five days you built and shipped a governed AI platform on bank-sized data. Keep the courseware: you can rerun any lab at any level.</p></div>
+  <ul class="say"><li>Point to index.html, the three lab levels and the --scale option for home study.</li><li>Remind them of the exam-practice sets and the video lists at the end of each day&#x27;s deck.</li><li>Next step: book the AIP-210 exam.</li></ul>
+  <p class="return"><a href="#slide-index">Slide index ↑</a></p>
+</section>
+</main>
+</body>
+</html>

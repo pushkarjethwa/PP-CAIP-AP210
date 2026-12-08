@@ -1,0 +1,12 @@
+{
+  "name": "mizan-fraud",
+  "version": 1,
+  "features": [
+    "amount_aed",
+    "merchant_risk_score",
+    "distance_from_home_km",
+    "is_new_device",
+    "card_tenure_months"
+  ],
+  "trained_on_rows": 100000
+}
