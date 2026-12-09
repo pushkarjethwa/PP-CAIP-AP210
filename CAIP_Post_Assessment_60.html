@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAIP Post-Assessment — 60 Questions</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#16202e;--mute:#5b6778;--line:#dde2ea;
+  --brand:#1f4fd8;--brand-ink:#fff;--ok:#12805c;--okbg:#e4f5ee;--bad:#c0392b;--badbg:#fbeaea;--flag:#b7791f;--flagbg:#fdf3dc;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f141b;--card:#18202b;--ink:#e8edf4;--mute:#9aa7b8;--line:#2a3544;--brand:#5b8cff;--brand-ink:#0b1220;
+  --ok:#4ad4a0;--okbg:#10372b;--bad:#ff7b6b;--badbg:#3d1b18;--flag:#f0b44c;--flagbg:#3a2d12;--shadow:none}
+}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+header.top h1{font-size:18px;margin:0;font-weight:650}
+header.top small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:var(--shadow)}
+h2{margin:0 0 8px;font-size:24px}
+p.lead{color:var(--mute);margin:0 0 18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
+label.opt:hover{border-color:var(--brand)}
+label.opt input{margin-top:4px}
+label.opt b{display:block}
+label.opt span{color:var(--mute);font-size:14px}
+input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button:hover:not(:disabled){border-color:var(--brand)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+button.danger{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:0;list-style:none;color:var(--mute);font-size:14px}
+.meta li{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+/* exam */
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.timer{font-variant-numeric:tabular-nums;font-weight:650;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.timer.low{color:var(--bad);border-color:var(--bad)}
+.progress{flex:1;min-width:140px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--brand);width:0;transition:width .25s}
+.layout{display:grid;grid-template-columns:1fr 230px;gap:16px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.q{font-size:19px;font-weight:600;margin:0 0 16px}
+.choice{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:13px 14px;margin:0 0 9px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.choice .k{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mute)}
+.choice.sel{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 9%,var(--card))}
+.choice.sel .k{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.choice.right{border-color:var(--ok);background:var(--okbg)}
+.choice.right .k{background:var(--ok);color:var(--card);border-color:var(--ok)}
+.choice.wrong{border-color:var(--bad);background:var(--badbg)}
+.choice.wrong .k{background:var(--bad);color:var(--card);border-color:var(--bad)}
+.choice:disabled{opacity:1;cursor:default}
+.explain{margin-top:12px;padding:12px 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:15px}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.palette button{padding:6px 0;font-size:13px;border-radius:8px}
+.palette button.ans{background:color-mix(in srgb,var(--brand) 18%,var(--card));border-color:var(--brand)}
+.palette button.flg{background:var(--flagbg);border-color:var(--flag);color:var(--flag)}
+.palette button.cur{outline:2px solid var(--ink);outline-offset:1px}
+.palette button.ok{background:var(--okbg);border-color:var(--ok)}
+.palette button.no{background:var(--badbg);border-color:var(--bad)}
+.legend{font-size:12px;color:var(--mute);margin-top:10px}
+.flagbtn.on{background:var(--flagbg);border-color:var(--flag);color:var(--flag)}
+/* results */
+.score{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.ring{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:108px;height:108px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring b{font-size:30px;display:block}
+.verdict{font-size:22px;font-weight:700}
+.pass{color:var(--ok)}.fail{color:var(--bad)}
+.dom{margin:10px 0}
+.dom .h{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
+.dom .t{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.dom .t i{display:block;height:100%;background:var(--brand)}
+.rev{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;background:var(--card)}
+.rev.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--card))}.rev.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--card))}
+.rev h4{margin:0 0 8px;font-size:16px}
+.rev .ln{font-size:15px;margin:3px 0}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.modal .card{max-width:440px;width:100%}
+@media print{.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top noprint">
+    <div><h1>CAIP (AIP-210) Post-Assessment · Project MIZAN</h1><small>60 questions · single-answer multiple choice</small></div>
+  </header>
+
+  <!-- START -->
+  <section id="screen-start" class="card">
+    <h2>Welcome</h2>
+    <p class="lead">Check what you retained from the 5-day CAIP course: 12 questions per day covering framing and features, training discipline, classification and clustering, SVMs and neural networks, and deployment, monitoring and responsible AI. Options are shuffled every attempt.</p>
+    <div style="margin-bottom:16px">
+      <label for="name" style="font-weight:600;display:block;margin-bottom:6px">Your name (optional, shown on the result sheet)</label>
+      <input id="name" type="text" maxlength="60" placeholder="e.g. Priya Sharma" autocomplete="name">
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <label class="opt"><input type="radio" name="mode" value="exam" checked><div><b>Exam mode</b><span>Timed, no feedback until you submit. You can flag and revisit questions.</span></div></label>
+      <label class="opt"><input type="radio" name="mode" value="practice"><div><b>Practice mode</b><span>Untimed. Instant right/wrong feedback and explanation after each answer.</span></div></label>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <label class="row" style="gap:8px"><input type="checkbox" id="optShuffleQ" checked> Shuffle question order</label>
+      <label class="row" style="gap:8px"><input type="checkbox" id="optLimit"> Use a random 20-question quick check</label>
+    </div>
+    <ul class="meta"><li>Pass mark: 70%</li><li>Exam time: 60 minutes</li><li>Keys: 1–4 to answer, ← → to move, F to flag</li></ul>
+    <div class="row" style="margin-top:22px">
+      <button class="primary" id="btnStart">Start assessment</button>
+      <button id="btnResume" class="hide">Resume saved attempt</button>
+    </div>
+  </section>
+
+  <!-- EXAM -->
+  <section id="screen-exam" class="hide">
+    <div class="bar">
+      <div class="timer" id="timer">60:00</div>
+      <div class="progress"><i id="prog"></i></div>
+      <div id="progText" style="font-size:14px;color:var(--mute)"></div>
+    </div>
+    <div class="layout">
+      <div class="card">
+        <div class="tag" id="qTag"></div>
+        <p class="q" id="qText"></p>
+        <div id="choices"></div>
+        <div id="explain" class="explain hide"></div>
+        <div class="row" style="margin-top:18px">
+          <button id="btnPrev">← Previous</button>
+          <button id="btnFlag" class="flagbtn">⚑ Flag</button>
+          <span class="spacer"></span>
+          <button id="btnNext" class="primary">Next →</button>
+        </div>
+      </div>
+      <aside class="card" style="padding:16px;align-self:start">
+        <div style="font-weight:600;margin-bottom:10px">Question map</div>
+        <div class="palette" id="palette"></div>
+        <div class="legend">Blue = answered · Amber = flagged · Outlined = current</div>
+        <button class="primary" id="btnSubmit" style="width:100%;margin-top:14px">Submit assessment</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-result" class="hide">
+    <div class="card">
+      <div class="score">
+        <div class="ring" id="ring"><div><span><b id="pct">0%</b><small id="frac"></small></span></div></div>
+        <div>
+          <div class="verdict" id="verdict"></div>
+          <div id="who" style="color:var(--mute)"></div>
+          <div id="when" style="color:var(--mute);font-size:14px"></div>
+        </div>
+      </div>
+      <h3 style="margin:24px 0 4px">Score by domain</h3>
+      <div id="domains"></div>
+      <div class="row noprint" style="margin-top:20px">
+        <button id="btnRetry" class="primary">Retake (new shuffle)</button>
+        <button id="btnRetryWrong">Retry missed questions only</button>
+        <button id="btnPrint">Print / save as PDF</button>
+        <button id="btnJson">Download results (JSON)</button>
+      </div>
+    </div>
+    <div class="row noprint" style="margin:20px 0 4px">
+      <h3 style="margin:0">Answer review</h3><span class="spacer"></span>
+      <button id="fAll" class="primary">All</button><button id="fWrong">Missed</button><button id="fFlag">Flagged</button>
+    </div>
+    <div id="review"></div>
+  </section>
+</div>
+
+<div id="confirm" class="modal hide">
+  <div class="card">
+    <h3 style="margin-top:0" id="cTitle"></h3>
+    <p id="cBody" style="color:var(--mute)"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button id="cNo">Keep working</button><button class="primary" id="cYes">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== QUESTION BANK =====
+   Each item: d = domain, q = question, o = options (o[0] is the CORRECT one — options are shuffled at runtime), e = explanation. */
+const BANK = [
+/* ---------- Day 1 · Framing, Data & Features (12) ---------- */
+{d:"Day 1 · Framing, Data & Features",q:"A bank has ten years of loan records, each labelled 'defaulted' or 'repaid'. It wants to predict default for new applicants. Which learning type is this?",o:["Supervised learning (classification)","Unsupervised learning (clustering)","Reinforcement learning","Semi-supervised dimensionality reduction"],e:"Labelled historical outcomes plus a categorical target make this supervised classification."},
+{d:"Day 1 · Framing, Data & Features",q:"Marketing wants to group retail customers by behaviour but has no predefined segments or labels. Which approach fits?",o:["Unsupervised clustering such as k-means","Logistic regression","Supervised regression","Reinforcement learning"],e:"With no labels, you discover structure in the data: clustering is an unsupervised task."},
+{d:"Day 1 · Framing, Data & Features",q:"Which requirement is best met by a fixed business rule rather than a machine-learning model?",o:["Always file a regulatory report when a cash deposit exceeds a legally defined threshold","Predict which customers are likely to close their accounts next quarter","Estimate the market value of a mortgaged property","Group transactions into unknown spending patterns"],e:"When logic is stable, explicit, and mandated, a deterministic rule is simpler, cheaper and fully auditable. ML is for patterns too complex to hand-code."},
+{d:"Day 1 · Framing, Data & Features",q:"Predicting the exact market value of a property in currency units is which type of ML task?",o:["Regression","Binary classification","Clustering","Association rule mining"],e:"A continuous numeric target means regression."},
+{d:"Day 1 · Framing, Data & Features",q:"A customer's monthly income distribution is strongly right-skewed with a few very large values. Which summary statistic best describes the 'typical' customer?",o:["Median","Mean","Maximum","Range"],e:"The median is robust to outliers and skew; the mean is pulled toward extreme values."},
+{d:"Day 1 · Framing, Data & Features",q:"In a survey dataset, high-income customers are much more likely to leave the income field blank because of the value itself. What is this missing-data mechanism called?",o:["Missing not at random (MNAR)","Missing completely at random (MCAR)","Missing at random (MAR)","Structurally complete"],e:"When the probability of being missing depends on the missing value itself, it is MNAR. Naive imputation can introduce bias, so the missingness may need to be modelled as a feature."},
+{d:"Day 1 · Framing, Data & Features",q:"A churn model includes the feature 'account_closure_date'. Offline accuracy is 99%, but it performs poorly in production. What is the most likely problem?",o:["Target leakage: the feature is only known after the outcome occurs","Underfitting due to too few features","Class imbalance in the test set","Too small a learning rate"],e:"Features that would not be available at prediction time (or that encode the outcome) leak the target and inflate offline scores."},
+{d:"Day 1 · Framing, Data & Features",q:"An analyst fits a StandardScaler on the full dataset and then splits into train and test sets. What is the issue?",o:["Information from the test set leaks into preprocessing; fit transformations on training data only","None; scaling is always safe before splitting","The test set will have a mean of exactly zero, which is desirable","Scaling should only be done after prediction"],e:"Any statistic learned from data (mean, std, imputation values, encodings) must be fitted on training data and then applied to validation/test data."},
+{d:"Day 1 · Framing, Data & Features",q:"For a linear model, how should you encode 'employment_type' with four unordered categories (salaried, self-employed, retired, student)?",o:["One-hot encoding","Label encoding as 1, 2, 3, 4","Dropping the column","Min-max scaling the text"],e:"Integer codes would impose a false order and distance on nominal categories; one-hot avoids that."},
+{d:"Day 1 · Framing, Data & Features",q:"Which formula describes standardisation (z-score)?",o:["(x − mean) / standard deviation","(x − min) / (max − min)","x / sum of all x","log(x + 1)"],e:"Standardisation centres to mean 0 and scales to unit variance. (x − min)/(max − min) is min-max scaling."},
+{d:"Day 1 · Framing, Data & Features",q:"Transaction amounts are heavily right-skewed. Which transformation commonly makes the distribution more symmetric for modelling?",o:["log(1 + x)","x squared","One-hot encoding","Rank deletion"],e:"A log transform compresses large values and reduces right skew; log1p safely handles zeros."},
+{d:"Day 1 · Framing, Data & Features",q:"Which new feature is an example of feature engineering for fraud detection?",o:["Number of transactions in the last hour per card","Dropping all numeric columns","Randomly shuffling the labels","Increasing the number of epochs"],e:"Feature engineering derives informative signals (like velocity or ratios) from raw data to help the model."},
+
+/* ---------- Day 2 · Training Discipline & Regression (12) ---------- */
+{d:"Day 2 · Training & Regression",q:"What is the primary purpose of a validation set?",o:["To compare models and tune hyperparameters without touching the test set","To train the final weights","To increase the amount of training data","To store the production predictions"],e:"The validation set guides model selection and tuning. The test set is held back for a final unbiased estimate."},
+{d:"Day 2 · Training & Regression",q:"Why should the test set be used only once, at the end?",o:["Repeated use for decisions makes it part of tuning, so the final estimate becomes optimistic","It is physically deleted after use","Models cannot be evaluated twice","It is required by the Python language"],e:"If you keep choosing based on test results, you indirectly overfit to the test set and lose an unbiased performance estimate."},
+{d:"Day 2 · Training & Regression",q:"A model has very low training error but much higher validation error. What does this indicate?",o:["Overfitting (high variance)","Underfitting (high bias)","Perfect generalisation","Data leakage is impossible"],e:"A large gap between training and validation performance means the model memorised training specifics and does not generalise."},
+{d:"Day 2 · Training & Regression",q:"Both training and validation errors are high and close together. What is the most appropriate response?",o:["Increase model capacity or add better features (reduce bias)","Add stronger regularisation","Stop training earlier","Remove validation data"],e:"High error on both sets indicates underfitting. Use a more flexible model, richer features, or less regularisation."},
+{d:"Day 2 · Training & Regression",q:"What is the main advantage of k-fold cross-validation over a single train/validation split?",o:["It gives a more stable estimate by using every observation for both training and validation across folds","It trains only once","It removes the need for a test set","It guarantees zero overfitting"],e:"Averaging across k folds reduces the dependence on one lucky or unlucky split, especially with limited data."},
+{d:"Day 2 · Training & Regression",q:"When the positive class is rare (for example 1% defaults), which cross-validation variant preserves the class ratio in each fold?",o:["Stratified k-fold","Leave-out shuffle without labels","Time-based expanding window","Plain k-fold with k = 1"],e:"Stratified k-fold keeps the class proportions in every fold so each fold contains positives."},
+{d:"Day 2 · Training & Regression",q:"How should you validate a model forecasting daily ATM cash demand?",o:["Train on earlier dates and validate on later dates (time-ordered splits)","Randomly shuffle all days into folds","Use only the last day for training","Validate on the same dates used for training"],e:"Random shuffling leaks future information into training. Time series validation must respect chronological order."},
+{d:"Day 2 · Training & Regression",q:"ATM withdrawals spike every Friday and at month-end. Which time series component does this describe?",o:["Seasonality","Trend","Random noise","Stationarity"],e:"Repeating patterns at fixed calendar intervals are seasonality. A long-term rise or fall is trend."},
+{d:"Day 2 · Training & Regression",q:"Compared with MAE, RMSE is more sensitive to which kind of error?",o:["Large errors, because errors are squared before averaging","Small errors only","Errors in classification","Missing values"],e:"Squaring emphasises large residuals, so RMSE penalises big misses more than MAE does."},
+{d:"Day 2 · Training & Regression",q:"What does an R² of 0.80 on a regression model mean?",o:["About 80% of the variance in the target is explained by the model","80% of predictions are exactly correct","The model has an 80% error rate","The model uses 80% of the features"],e:"R² is the proportion of variance in the target explained by the model's predictions."},
+{d:"Day 2 · Training & Regression",q:"Which statement about L1 (Lasso) and L2 (Ridge) regularisation is correct?",o:["L1 can shrink some coefficients exactly to zero, performing feature selection; L2 shrinks them but rarely to exactly zero","L2 always produces sparse models and L1 never does","Neither affects model coefficients","Both increase the model's variance"],e:"The L1 penalty yields sparse solutions; the L2 penalty shrinks coefficients smoothly. Both are used to reduce overfitting."},
+{d:"Day 2 · Training & Regression",q:"Which of these is a hyperparameter rather than a learned parameter?",o:["The regularisation strength alpha","A regression coefficient","The intercept","A neural network weight"],e:"Hyperparameters are set before training (alpha, tree depth, k, C). Coefficients, intercepts and weights are learned from data."},
+
+/* ---------- Day 3 · Classification, Clustering & Trees (12) ---------- */
+{d:"Day 3 · Classification, Clustering & Trees",q:"Only 0.5% of transactions are fraudulent. A model that predicts 'legitimate' for everything achieves 99.5% accuracy. What does this show?",o:["Accuracy is misleading on imbalanced data; use precision, recall or PR-AUC","The model is excellent","Fraud cannot be modelled","The dataset must be balanced to be tested"],e:"With rare positives, accuracy hides the failure to detect them. Metrics that focus on the positive class are needed."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"Which formula defines recall?",o:["TP / (TP + FN)","TP / (TP + FP)","(TP + TN) / total","FP / (FP + TN)"],e:"Recall (sensitivity) is the share of actual positives that the model finds: TP / (TP + FN)."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"Which formula defines precision?",o:["TP / (TP + FP)","TP / (TP + FN)","TN / (TN + FP)","(TP + FN) / total"],e:"Precision is the share of predicted positives that are truly positive: TP / (TP + FP)."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"A fraud model's decision threshold is lowered from 0.5 to 0.2. What is the typical effect?",o:["Recall rises and precision tends to fall","Precision rises and recall falls","Both always rise","Nothing changes"],e:"A lower threshold flags more cases: more true positives caught (higher recall) but also more false alarms (lower precision)."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"Missing a fraudulent transaction costs far more than manually reviewing a false alert. Which metric should be prioritised?",o:["Recall","Precision","Accuracy","R²"],e:"When false negatives are the costly error, maximise recall, accepting more false positives."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"What does an ROC AUC of 0.5 indicate?",o:["No discrimination ability, equivalent to random ranking","Perfect classification","Always predicting the majority class correctly","A model with high precision"],e:"AUC is the probability that a random positive is ranked above a random negative; 0.5 means chance level."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"For a highly imbalanced problem, which curve is usually more informative than the ROC curve?",o:["Precision-recall curve","Learning-rate curve","Residual plot","Elbow plot"],e:"ROC curves can look optimistic when negatives dominate; PR curves focus on performance on the rare positive class."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"What is the F1 score?",o:["The harmonic mean of precision and recall","The arithmetic mean of accuracy and recall","The area under the ROC curve","The ratio of positives to negatives"],e:"F1 = 2PR / (P + R). It is high only when both precision and recall are high."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"Why should features be standardised before k-means clustering?",o:["k-means uses distances, so features on large scales would dominate","k-means cannot read numbers otherwise","It makes the clusters labelled","It is required to choose k"],e:"Distance-based methods are scale-sensitive. Without scaling, a feature measured in thousands overwhelms one measured in fractions."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"What does a silhouette score close to +1 indicate?",o:["Points are well matched to their own cluster and far from neighbouring clusters","Points are probably assigned to the wrong cluster","Every point is an outlier","The model has overfit the labels"],e:"Silhouette compares cohesion within a cluster to separation from the nearest other cluster; values near 1 mean good clustering."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"A single unconstrained decision tree reaches 100% training accuracy but much lower test accuracy. Which setting helps?",o:["Limit max_depth or increase min_samples_leaf","Remove the test set","Increase tree depth further","Duplicate the training rows"],e:"Pre-pruning constraints stop the tree from memorising noise, reducing variance."},
+{d:"Day 3 · Classification, Clustering & Trees",q:"Why does a random forest usually generalise better than a single decision tree?",o:["It averages many trees trained on bootstrap samples with random feature subsets, reducing variance","It uses one very deep tree","It removes all features","It always uses a linear boundary"],e:"Bagging plus feature randomness decorrelates trees, and averaging their predictions reduces overfitting."},
+
+/* ---------- Day 4 · SVM & Neural Networks (12) ---------- */
+{d:"Day 4 · SVM & Neural Networks",q:"What does a linear SVM try to find?",o:["The separating hyperplane with the maximum margin between classes","The hyperplane with the minimum margin","The centroid of each class","A decision tree with maximum depth"],e:"SVMs choose the boundary that maximises the margin to the nearest training points, which tends to generalise well."},
+{d:"Day 4 · SVM & Neural Networks",q:"What are support vectors?",o:["The training points closest to the decision boundary that define the margin","All misclassified points only","The cluster centroids","The features with the highest variance"],e:"Only the points on or inside the margin determine the SVM boundary; other points could be removed without changing it."},
+{d:"Day 4 · SVM & Neural Networks",q:"In a soft-margin SVM, what does a very large value of C usually do?",o:["Penalises margin violations heavily, giving a narrower margin that risks overfitting","Widens the margin and tolerates more errors","Removes regularisation from the kernel","Switches the model to regression"],e:"Large C prioritises classifying training points correctly (less regularisation). Small C accepts more violations for a wider, smoother margin."},
+{d:"Day 4 · SVM & Neural Networks",q:"What is the purpose of the kernel trick (for example RBF) in SVMs?",o:["It allows non-linear decision boundaries by implicitly working in a higher-dimensional space","It reduces the number of rows","It converts regression to clustering","It replaces the need for labels"],e:"Kernels compute similarities as if the data were mapped to a richer feature space without explicitly constructing that space."},
+{d:"Day 4 · SVM & Neural Networks",q:"Why is feature scaling important for RBF-kernel SVMs?",o:["The kernel depends on distances, so unscaled features distort similarity","SVMs only accept integers","Scaling creates new labels","It speeds up the file loading only"],e:"Distance-based kernels are sensitive to feature magnitudes, so standardise inputs first."},
+{d:"Day 4 · SVM & Neural Networks",q:"What does a single artificial neuron compute?",o:["A weighted sum of its inputs plus a bias, passed through an activation function","The median of its inputs","A random number","The inverse of the input matrix"],e:"output = activation(w·x + b)."},
+{d:"Day 4 · SVM & Neural Networks",q:"Why do neural networks need non-linear activation functions?",o:["Without them, stacked layers collapse into a single linear transformation","They make training data larger","They remove the need for weights","They guarantee zero loss"],e:"A composition of linear maps is still linear; non-linearity lets deep networks learn complex patterns."},
+{d:"Day 4 · SVM & Neural Networks",q:"What does the ReLU activation function return?",o:["max(0, x)","1 / (1 + e^(−x))","tanh(x)","x²"],e:"ReLU outputs 0 for negative inputs and x for positive inputs. The sigmoid is 1 / (1 + e^(−x))."},
+{d:"Day 4 · SVM & Neural Networks",q:"Which output layer suits a multi-class problem with exactly one correct class per example (for example document type)?",o:["Softmax","ReLU","Linear with no activation","Sigmoid for each class independently"],e:"Softmax outputs mutually exclusive class probabilities that sum to 1."},
+{d:"Day 4 · SVM & Neural Networks",q:"What is the role of backpropagation?",o:["It computes gradients of the loss with respect to each weight using the chain rule","It selects the training data","It splits data into batches","It deploys the model"],e:"Backpropagation efficiently calculates the gradients that gradient descent uses to update the weights."},
+{d:"Day 4 · SVM & Neural Networks",q:"During training, the loss oscillates wildly or becomes NaN. Which hyperparameter is the most likely culprit?",o:["A learning rate that is too high","A learning rate that is too low","Too many validation samples","Too few output classes"],e:"Overly large update steps overshoot the minimum and can diverge."},
+{d:"Day 4 · SVM & Neural Networks",q:"Validation loss starts rising while training loss keeps falling. Which technique directly addresses this?",o:["Early stopping (and/or dropout or weight decay)","Increase the number of epochs","Remove the validation set","Raise the learning rate"],e:"Early stopping halts training when validation performance stops improving; dropout and L2 weight decay also reduce overfitting."},
+
+/* ---------- Day 5 · Deploy, Monitor & Responsible AI (12) ---------- */
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"Why package preprocessing and the model together in one pipeline artefact?",o:["To prevent training-serving skew by applying identical transformations in production","To make the file smaller","To avoid needing any test data","To change the label definition"],e:"Serving needs the exact same feature transformations as training. A single versioned artefact keeps them in sync."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"What is the purpose of storing a hash (fingerprint) of a model artefact?",o:["To verify that the deployed file is exactly the one that was validated and approved","To speed up inference","To encrypt customer data","To compress the model"],e:"A fingerprint proves integrity and traceability: what runs in production is what passed review."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"Which workload most clearly needs real-time (online) inference?",o:["Scoring a card payment for fraud while the customer waits at the terminal","Producing a monthly list of customers at risk of churn","Re-segmenting customers every quarter","Generating an annual regulatory report"],e:"Decisions needed within milliseconds, in the transaction path, require online serving. Periodic lists are well suited to batch scoring."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"What is training-serving skew?",o:["A mismatch between how features are computed in training and in production","The time gap between two epochs","Differences between train and test set sizes","A sudden rise in server traffic"],e:"If features are built differently online than offline, the model sees inputs it was never trained on and performance drops."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"What does a model registry provide?",o:["Versioned models with metadata, lineage and stage or alias labels such as champion and challenger","Free GPU capacity","A way to label raw data","Automatic feature engineering"],e:"A registry gives governance: which version is in production, who approved it, which data and code produced it, and how to roll back."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"In a shadow deployment, how is the new model used?",o:["It receives live traffic and logs predictions, but its outputs do not affect customer decisions","It serves all customers immediately","It replaces the old model without comparison","It trains on test data"],e:"Shadow mode lets you compare the candidate with the champion on real traffic with no customer impact."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"What characterises a canary release?",o:["A small share of live traffic is routed to the new model and increased only if metrics stay healthy","The new model is only tested offline","Every request is sent to both models and the customer sees both answers","The old model is deleted first"],e:"Canary limits the blast radius: expose a small slice, watch it, then ramp up or roll back."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"What is the purpose of an automated quality gate before promotion to production?",o:["To block a model that fails agreed thresholds (for example performance, fairness or latency) from being promoted","To speed up training","To increase the dataset size","To label new data"],e:"Quality gates encode approval criteria as automated checks, producing evidence for governance and audit."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"After a policy change, customers with the same features now default at a very different rate. Which phenomenon is this?",o:["Concept drift (the relationship between inputs and target has changed)","Data drift only (inputs changed, relationship the same)","Training-serving skew","Overfitting"],e:"Concept drift is a change in P(y | X). Data drift is a change in the input distribution P(X)."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"The Population Stability Index (PSI) is commonly used to…",o:["Quantify how much a feature's distribution has shifted compared with a reference","Choose the number of clusters","Compute the F1 score","Tune the learning rate"],e:"PSI compares the current and baseline distributions of a variable; values around 0.25 and above are often treated as a significant shift."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"A fraudster slightly alters transaction attributes to slip past a deployed fraud model. Which attack is this?",o:["Evasion (adversarial input at inference time)","Data poisoning at training time","Model extraction","Membership inference"],e:"Evasion modifies inputs at prediction time to cause misclassification. Poisoning corrupts the training data."},
+{d:"Day 5 · Deploy, Monitor & Responsible AI",q:"A team removes 'gender' from a credit model and claims it is now fair. Why might that claim be wrong?",o:["Other features such as postcode or occupation can act as proxies, so outcomes may still differ by group","Removing columns always improves accuracy","Fairness can only be tested on training data","Gender is never relevant to bias"],e:"Proxy variables can encode protected attributes. Fairness must be measured on outcomes across groups, not assumed from column removal."}
+];
+
+/* ===== CONFIG ===== */
+const PASS = 70, EXAM_MINUTES = 60, QUICK_N = 20, KEY = "caip_post_assessment_v1";
+
+/* ===== STATE ===== */
+let S = null, tick = null;
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a };
+const show = id => ["start","exam","result"].forEach(n => $("screen-"+n).classList.toggle("hide", n!==id));
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} };
+const clearSave = () => { try{ localStorage.removeItem(KEY) }catch(e){} };
+
+function build(ids, mode, name){
+  const items = ids.map(id => {
+    const b = BANK[id];
+    const order = shuffle(b.o.map((_,i)=>i));   // order[k] = original option index shown at slot k
+    return {id, order, pick:null, flag:false, seen:false};
+  });
+  S = {mode, name, items, cur:0, start:Date.now(), limit:mode==="exam"?EXAM_MINUTES*60:0, done:false, ended:null};
+}
+
+function startNew(){
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  let ids = BANK.map((_,i)=>i);
+  if ($("optShuffleQ").checked) ids = shuffle(ids);
+  if ($("optLimit").checked) ids = shuffle(ids).slice(0,QUICK_N);
+  const n = ids.length;
+  build(ids, mode, $("name").value.trim());
+  if ($("optLimit").checked && mode==="exam") S.limit = Math.ceil(EXAM_MINUTES*n/BANK.length)*60;
+  save(); enterExam();
+}
+
+function enterExam(){
+  show("exam"); renderQ(); startTimer();
+}
+
+function startTimer(){
+  clearInterval(tick);
+  if (!S.limit){ $("timer").textContent = "Practice"; $("timer").classList.remove("low"); return; }
+  const upd = () => {
+    const left = Math.max(0, S.limit - Math.floor((Date.now()-S.start)/1000));
+    const m = String(Math.floor(left/60)).padStart(2,"0"), s = String(left%60).padStart(2,"0");
+    $("timer").textContent = m+":"+s;
+    $("timer").classList.toggle("low", left<=300);
+    if (left===0){ clearInterval(tick); finish(true); }
+  };
+  upd(); tick = setInterval(upd, 1000);
+}
+
+function renderQ(){
+  const it = S.items[S.cur], b = BANK[it.id];
+  it.seen = true;
+  const practice = S.mode==="practice", locked = practice && it.pick!==null;
+  $("qTag").textContent = "Question "+(S.cur+1)+" of "+S.items.length+" · "+b.d;
+  $("qText").textContent = b.q;
+  const box = $("choices"); box.innerHTML = "";
+  it.order.forEach((orig, k) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerHTML = '<span class="k">'+"ABCD"[k]+'</span><span></span>';
+    btn.lastChild.textContent = b.o[orig];
+    if (it.pick===k) btn.classList.add("sel");
+    if (locked){
+      btn.disabled = true; btn.classList.remove("sel");
+      if (orig===0) btn.classList.add("right");
+      else if (it.pick===k) btn.classList.add("wrong");
+    }
+    btn.onclick = () => pick(k);
+    box.appendChild(btn);
+  });
+  const ex = $("explain");
+  if (locked){ ex.classList.remove("hide"); ex.innerHTML = "<b>"+(it.order[it.pick]===0?"Correct. ":"Not quite. ")+"</b>"; ex.appendChild(document.createTextNode(b.e)); }
+  else ex.classList.add("hide");
+  $("btnPrev").disabled = S.cur===0;
+  $("btnNext").textContent = S.cur===S.items.length-1 ? "Review & submit" : "Next →";
+  $("btnFlag").classList.toggle("on", it.flag);
+  $("btnFlag").textContent = it.flag ? "⚑ Flagged" : "⚑ Flag";
+  drawPalette(); drawProgress();
+}
+
+function drawProgress(){
+  const a = S.items.filter(i=>i.pick!==null).length;
+  $("prog").style.width = (a/S.items.length*100)+"%";
+  $("progText").textContent = a+"/"+S.items.length+" answered";
+}
+
+function drawPalette(){
+  const p = $("palette"); p.innerHTML = "";
+  S.items.forEach((it,i) => {
+    const b = document.createElement("button");
+    b.textContent = i+1;
+    if (it.pick!==null) b.classList.add("ans");
+    if (it.flag) b.classList.add("flg");
+    if (i===S.cur) b.classList.add("cur");
+    if (S.mode==="practice" && it.pick!==null) b.classList.add(it.order[it.pick]===0?"ok":"no");
+    b.onclick = () => go(i);
+    p.appendChild(b);
+  });
+}
+
+function pick(k){
+  const it = S.items[S.cur];
+  if (S.mode==="practice" && it.pick!==null) return;
+  it.pick = (S.mode==="exam" && it.pick===k) ? null : k;   // click again to clear in exam mode
+  save(); renderQ();
+}
+function go(i){ S.cur = Math.max(0, Math.min(S.items.length-1, i)); save(); renderQ(); window.scrollTo({top:0,behavior:"smooth"}) }
+
+function ask(title, body, yes){
+  $("cTitle").textContent = title; $("cBody").textContent = body; $("cYes").textContent = yes;
+  $("confirm").classList.remove("hide");
+  return new Promise(res => {
+    $("cYes").onclick = () => { $("confirm").classList.add("hide"); res(true) };
+    $("cNo").onclick  = () => { $("confirm").classList.add("hide"); res(false) };
+  });
+}
+
+async function trySubmit(){
+  const un = S.items.filter(i=>i.pick===null).length, fl = S.items.filter(i=>i.flag).length;
+  let body = un ? un+" question"+(un>1?"s are":" is")+" unanswered. " : "All questions answered. ";
+  if (fl) body += fl+" flagged for review. ";
+  body += "You cannot change answers after submitting.";
+  if (await ask("Submit assessment?", body, "Submit")) finish(false);
+}
+
+function finish(auto){
+  clearInterval(tick);
+  S.done = true; S.ended = Date.now(); save();
+  renderResult();
+  if (auto) alert("Time is up — your assessment has been submitted automatically.");
+}
+
+function score(){
+  const total = S.items.length;
+  const correct = S.items.filter(i=>i.pick!==null && i.order[i.pick]===0).length;
+  const doms = {};
+  S.items.forEach(i => {
+    const d = BANK[i.id].d; doms[d] = doms[d] || {c:0,t:0};
+    doms[d].t++; if (i.pick!==null && i.order[i.pick]===0) doms[d].c++;
+  });
+  return {total, correct, pct: Math.round(correct/total*1000)/10, doms};
+}
+
+function renderResult(filter){
+  show("result"); window.scrollTo(0,0);
+  const r = score(), ok = r.pct>=PASS;
+  $("pct").textContent = Math.round(r.pct)+"%";
+  $("frac").textContent = r.correct+" / "+r.total;
+  const ring = $("ring"); ring.style.setProperty("--p", r.pct); ring.style.setProperty("--c", ok?"var(--ok)":"var(--bad)");
+  $("verdict").innerHTML = ok ? '<span class="pass">PASS</span> — well done' : '<span class="fail">Not yet</span> — pass mark is '+PASS+'%';
+  $("who").textContent = (S.name ? S.name+" · " : "") + (S.mode==="exam"?"Exam mode":"Practice mode");
+  const secs = Math.round((S.ended - S.start)/1000);
+  $("when").textContent = new Date(S.ended).toLocaleString() + " · time taken " + Math.floor(secs/60) + "m " + (secs%60) + "s";
+  const dm = $("domains"); dm.innerHTML = "";
+  Object.entries(r.doms).forEach(([d,v]) => {
+    const p = Math.round(v.c/v.t*100);
+    dm.insertAdjacentHTML("beforeend", '<div class="dom"><div class="h"><span></span><b>'+v.c+'/'+v.t+' ('+p+'%)</b></div><div class="t"><i style="width:'+p+'%"></i></div></div>');
+    dm.lastChild.querySelector("span").textContent = d;
+  });
+  $("btnRetryWrong").disabled = r.correct===r.total;
+  renderReview(filter||"all");
+}
+
+function renderReview(f){
+  ["All","Wrong","Flag"].forEach(x => $("f"+x).classList.toggle("primary", x.toLowerCase()===f || (f==="all"&&x==="All")));
+  const box = $("review"); box.innerHTML = "";
+  S.items.forEach((it,n) => {
+    const b = BANK[it.id], good = it.pick!==null && it.order[it.pick]===0;
+    if (f==="wrong" && good) return;
+    if (f==="flag" && !it.flag) return;
+    const d = document.createElement("div"); d.className = "rev "+(good?"ok":"no");
+    const h = document.createElement("h4"); h.textContent = (n+1)+". "+b.q + (it.flag?"  ⚑":""); d.appendChild(h);
+    const line = (cls, label, text) => { const p = document.createElement("div"); p.className="ln"; p.style.color=cls; p.innerHTML="<b></b> "; p.firstChild.textContent=label; p.appendChild(document.createTextNode(text)); d.appendChild(p) };
+    line(good?"var(--ok)":"var(--bad)", "Your answer:", it.pick===null ? "— not answered —" : b.o[it.order[it.pick]]);
+    if (!good) line("var(--ok)", "Correct answer:", b.o[0]);
+    const e = document.createElement("div"); e.className="explain"; e.textContent = b.e; d.appendChild(e);
+    box.appendChild(d);
+  });
+  if (!box.children.length) box.innerHTML = '<div class="card" style="color:var(--mute)">Nothing to show for this filter.</div>';
+}
+
+function download(){
+  const r = score();
+  const out = {assessment:"CAIP Post-Assessment", name:S.name||null, mode:S.mode, completed:new Date(S.ended).toISOString(),
+    score:r.correct, total:r.total, percent:r.pct, passed:r.pct>=PASS,
+    domains:Object.fromEntries(Object.entries(r.doms).map(([k,v])=>[k,v.c+"/"+v.t])),
+    answers:S.items.map((it,n)=>({n:n+1,question:BANK[it.id].q,chosen:it.pick===null?null:BANK[it.id].o[it.order[it.pick]],correct:it.pick!==null&&it.order[it.pick]===0}))};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));
+  a.download = "caip-assessment-result.json"; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function retryWrong(){
+  const ids = S.items.filter(i=>!(i.pick!==null && i.order[i.pick]===0)).map(i=>i.id);
+  build(shuffle(ids), "practice", S.name); save(); enterExam();
+}
+
+/* ===== EVENTS ===== */
+$("btnStart").onclick = startNew;
+$("btnPrev").onclick = () => go(S.cur-1);
+$("btnNext").onclick = () => S.cur===S.items.length-1 ? trySubmit() : go(S.cur+1);
+$("btnFlag").onclick = () => { S.items[S.cur].flag = !S.items[S.cur].flag; save(); renderQ(); };
+$("btnSubmit").onclick = trySubmit;
+$("btnRetry").onclick = () => { clearSave(); show("start"); window.scrollTo(0,0); checkSaved(); };
+$("btnRetryWrong").onclick = retryWrong;
+$("btnPrint").onclick = () => window.print();
+$("btnJson").onclick = download;
+$("fAll").onclick = () => renderReview("all");
+$("fWrong").onclick = () => renderReview("wrong");
+$("fFlag").onclick = () => renderReview("flag");
+$("btnResume").onclick = () => { try{ S = JSON.parse(localStorage.getItem(KEY)); }catch(e){return}
+  if (!S) return;
+  if (S.done){ renderResult(); return }
+  const used = Math.floor((Date.now()-S.start)/1000);
+  if (S.limit && used>=S.limit){ finish(true); return }
+  enterExam(); };
+
+document.addEventListener("keydown", e => {
+  if (!S || $("screen-exam").classList.contains("hide") || e.target.tagName==="INPUT" || !$("confirm").classList.contains("hide")) return;
+  if (e.key>="1" && e.key<="4") pick(+e.key-1);
+  else if (e.key==="ArrowRight" && S.cur<S.items.length-1) go(S.cur+1);
+  else if (e.key==="ArrowLeft") go(S.cur-1);
+  else if (e.key.toLowerCase()==="f") $("btnFlag").click();
+});
+window.addEventListener("beforeunload", e => { if (S && !S.done && !$("screen-exam").classList.contains("hide")) { e.preventDefault(); e.returnValue = ""; } });
+
+function checkSaved(){
+  let s = null; try{ s = JSON.parse(localStorage.getItem(KEY)) }catch(e){}
+  $("btnResume").classList.toggle("hide", !s);
+  if (s) $("btnResume").textContent = s.done ? "View last result" : "Resume saved attempt";
+}
+checkSaved();
+console.assert(BANK.length===60, "Expected 60 questions, found "+BANK.length);
+</script>
+</body>
+</html>
